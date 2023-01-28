@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Statistics &amp; Distributions Visual Lab</title>
+  <meta name="description" content="Interactive visual explorer for Mean/Median/Mode, Discrete & Continuous Probability Distributions, Central Limit Theorem, Hypothesis Testing, and Bayes' Theorem.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    try {
+      var saved = localStorage.getItem('theme');
+      if (saved) document.documentElement.setAttribute('data-theme', saved);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-in">
+      <div class="brand-group">
+        <a class="back-link" href="https://amirthaganeshp.github.io/">← Portfolio</a>
+        <span class="sep">/</span>
+        <span class="brand-title">Statistics &amp; Distributions Lab</span>
+      </div>
+      <div class="top-actions">
+        <a class="btn-outline" href="https://github.com/amirthaganeshp/statistics-and-distributions-lab" target="_blank" rel="noopener">GitHub Repo →</a>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle theme">◐</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">Visual Probability &amp; Statistics · Interactive Sandbox</p>
+      <h1>Statistics &amp; Distributions Explorer</h1>
+      <p class="lead">
+        Explore how <strong>mean, median, mode</strong> react to outliers, visualize all major <strong>discrete &amp; continuous probability distributions</strong>, watch the <strong>Central Limit Theorem</strong> emerge from skewed data, and run A/B &amp; Bayesian inference live.
+      </p>
+    </section>
+
+    <section class="panel">
+      <div class="sec-head">
+        <h2>1. Mean, Median, Mode &amp; Outlier Sensitivity</h2>
+        <p>Drag the outlier slider on `[42, 45, 46, 48, 48, 50, 51, 52, 54, X]`—watch Mean get pulled right while Median and Mode stay stable.</p>
+      </div>
+      <div class="ctrl-row">
+        <label class="ctrl-box">
+          <span class="ctrl-top"><span>10th Value (Outlier X)</span><strong id="outlierVal">55</strong></span>
+          <input id="outlierInput" type="range" min="40" max="160" step="1" value="55">
+        </label>
+        <div id="descStats" class="kpi-inline"></div>
+      </div>
+      <div id="dotPlot" class="chart-wrap"></div>
+    </section>
+
+    <section class="section panel">
+      <div class="sec-head row-between">
+        <div>
+          <h2>2. Probability Distributions Explorer (Discrete &amp; Continuous)</h2>
+          <p id="distDesc">Select any distribution and tune its parameters live.</p>
+        </div>
+        <select id="distSelect" aria-label="Select distribution">
+          <optgroup label="Discrete (PMF)">
+            <option value="bernoulli">Bernoulli(p)</option>
+            <option value="binomial" selected>Binomial(n, p)</option>
+            <option value="geometric">Geometric(p)</option>
+            <option value="poisson">Poisson(λ)</option>
+          </optgroup>
+          <optgroup label="Continuous (PDF)">
+            <option value="normal">Normal(μ, σ)</option>
+            <option value="uniform">Uniform(a, b)</option>
+            <option value="exponential">Exponential(λ)</option>
+            <option value="student_t">Student's t(ν)</option>
+            <option value="chi2">Chi-Square(k)</option>
+            <option value="beta">Beta(α, β)</option>
+          </optgroup>
+        </select>
+      </div>
+      <div id="distControls" class="controls-grid"></div>
+      <div id="distChart" class="chart-wrap"></div>
+      <div id="distMeta" class="meta-bar"></div>
+    </section>
+
+    <section class="section two-col">
+      <div class="panel">
+        <div class="sec-head">
+          <h2>3. Central Limit Theorem (CLT) Simulator</h2>
+          <p>Draw 600 samples of size <code>n</code> from a non-normal population; watch sample means converge to a Normal Bell Curve.</p>
+        </div>
+        <div class="controls-grid">
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Source Population</span></span>
+            <select id="cltSource">
+              <option value="exponential" selected>Exponential (Right-Skewed)</option>
+              <option value="uniform">Uniform (Flat)</option>
+              <option value="bimodal">Bimodal (Two Peaks)</option>
+            </select>
+          </label>
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Sample Size (n)</span><strong id="cltNVal">30</strong></span>
+            <input id="cltNInput" type="range" min="1" max="50" step="1" value="30">
+          </label>
+        </div>
+        <div id="cltChart" class="chart-wrap"></div>
+        <div id="cltMeta" class="meta-bar"></div>
+      </div>
+
+      <div class="panel">
+        <div class="sec-head">
+          <h2>4. Hypothesis Testing (A/B Z-Test) &amp; Bayes Update</h2>
+          <p>Test whether Variant B lifts conversion significantly (<code>α = 0.05</code>) and update a Beta prior.</p>
+        </div>
+        <div class="controls-grid">
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Group A Conversions (/1000)</span><strong id="abAVal">120</strong></span>
+            <input id="abAInput" type="range" min="50" max="300" step="2" value="120">
+          </label>
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Group B Conversions (/1000)</span><strong id="abBVal">158</strong></span>
+            <input id="abBInput" type="range" min="50" max="300" step="2" value="158">
+          </label>
+        </div>
+        <div id="abResult" class="result-stack"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <span>Built from <a href="https://github.com/amirthaganeshp/statistics-and-distributions-lab" target="_blank" rel="noopener">statistics-and-distributions-lab</a> · Amirtha Ganesh Pugazhendhi</span>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
