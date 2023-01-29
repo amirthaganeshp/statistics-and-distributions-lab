@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Statistics &amp; Distributions Visual Lab</title>
-  <meta name="description" content="Interactive visual explorer for Mean/Median/Mode, Discrete & Continuous Probability Distributions, Central Limit Theorem, Hypothesis Testing, and Bayes' Theorem.">
+  <title>Statistics &amp; Distributions Visual Lab | Chapters I–V</title>
+  <meta name="description" content="Complete 5-chapter visual explorer for Foundations, Descriptive EDA, 12 Probability Distributions, LLN & CLT, Inference & Power, OLS/Ridge, MCMC, DiD, and Kaplan-Meier.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -33,17 +33,44 @@
 
   <main class="wrap">
     <section class="hero">
-      <p class="eyebrow">Visual Probability &amp; Statistics · Interactive Sandbox</p>
-      <h1>Statistics &amp; Distributions Explorer</h1>
+      <p class="eyebrow">5-Chapter Visual Curriculum · Skeleton → Organs → Nervous System → Muscles → Brain</p>
+      <h1>Statistics, Probability &amp; Inference Lab</h1>
       <p class="lead">
-        Explore how <strong>mean, median, mode</strong> react to outliers, visualize all major <strong>discrete &amp; continuous probability distributions</strong>, watch the <strong>Central Limit Theorem</strong> emerge from skewed data, and run A/B &amp; Bayesian inference live.
+        Interactive visual walkthrough from <strong>Data Foundations &amp; Simpson's Paradox</strong> through <strong>12 Probability Distributions, LLN &amp; CLT</strong>, <strong>Power &amp; Non-Parametric Tests</strong>, and <strong>OLS/Ridge, MCMC, DiD &amp; Kaplan-Meier</strong>.
       </p>
+      <div class="chap-pills">
+        <a href="#ch1">I. Skeleton (Foundations)</a>
+        <a href="#ch2">II. Organs (Descriptive &amp; KDE)</a>
+        <a href="#ch3">III. Nervous System (12 Distributions &amp; CLT)</a>
+        <a href="#ch4">IV. Muscles (Power &amp; Tests)</a>
+        <a href="#ch5">V. Brain (Modeling, DiD &amp; Survival)</a>
+      </div>
     </section>
 
-    <section class="panel">
+    <!-- Chapter I -->
+    <section id="ch1" class="section panel">
       <div class="sec-head">
-        <h2>1. Mean, Median, Mode &amp; Outlier Sensitivity</h2>
-        <p>Drag the outlier slider on `[42, 45, 46, 48, 48, 50, 51, 52, 54, X]`—watch Mean get pulled right while Median and Mode stay stable.</p>
+        <h2>I. The Skeleton: Data Foundations, Sampling Bias &amp; Simpson's Paradox</h2>
+        <p>Compare unbiased Stratified/Random sampling against Convenience bias, and see how a confounding variable flips aggregate vs. subgroup rates.</p>
+      </div>
+      <div class="two-col">
+        <div class="sub-box">
+          <h3>Sampling Methods vs True Population Mean</h3>
+          <div id="samplingBars" class="bars-list"></div>
+        </div>
+        <div class="sub-box">
+          <h3>Simpson's Paradox (Treatment B vs Treatment A)</h3>
+          <p class="muted">Treatment B wins in <strong>both</strong> Mild and Severe patients, yet looks worse overall!</p>
+          <div id="simpsonBars" class="bars-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter II -->
+    <section id="ch2" class="section panel">
+      <div class="sec-head">
+        <h2>II. The Organs: Descriptive Statistics, Outlier Pull &amp; KDE</h2>
+        <p>Drag the 10th value to watch <strong>Mean</strong> &amp; <strong>Skewness</strong> react while <strong>Median</strong> &amp; <strong>Mode</strong> stay steady, alongside a smooth Gaussian KDE curve.</p>
       </div>
       <div class="ctrl-row">
         <label class="ctrl-box">
@@ -53,13 +80,18 @@
         <div id="descStats" class="kpi-inline"></div>
       </div>
       <div id="dotPlot" class="chart-wrap"></div>
+      <div class="sub-box" style="margin-top:14px;">
+        <h3>Gaussian Kernel Density Estimate (KDE)</h3>
+        <div id="kdeChart" class="chart-wrap"></div>
+      </div>
     </section>
 
-    <section class="section panel">
+    <!-- Chapter III -->
+    <section id="ch3" class="section panel">
       <div class="sec-head row-between">
         <div>
-          <h2>2. Probability Distributions Explorer (Discrete &amp; Continuous)</h2>
-          <p id="distDesc">Select any distribution and tune its parameters live.</p>
+          <h2>III. The Nervous System: All 12 Distributions, LLN &amp; CLT</h2>
+          <p id="distDesc">Select any Discrete or Continuous distribution and tune its parameters live.</p>
         </div>
         <select id="distSelect" aria-label="Select distribution">
           <optgroup label="Discrete (PMF)">
@@ -67,13 +99,16 @@
             <option value="binomial" selected>Binomial(n, p)</option>
             <option value="geometric">Geometric(p)</option>
             <option value="poisson">Poisson(λ)</option>
+            <option value="hypergeometric">Hypergeometric(M, n, N)</option>
           </optgroup>
           <optgroup label="Continuous (PDF)">
             <option value="normal">Normal(μ, σ)</option>
+            <option value="standard_normal">Standard Normal Z(0, 1)</option>
             <option value="uniform">Uniform(a, b)</option>
             <option value="exponential">Exponential(λ)</option>
             <option value="student_t">Student's t(ν)</option>
             <option value="chi2">Chi-Square(k)</option>
+            <option value="f_dist">F-Distribution(d1, d2)</option>
             <option value="beta">Beta(α, β)</option>
           </optgroup>
         </select>
@@ -81,48 +116,86 @@
       <div id="distControls" class="controls-grid"></div>
       <div id="distChart" class="chart-wrap"></div>
       <div id="distMeta" class="meta-bar"></div>
-    </section>
 
-    <section class="section two-col">
-      <div class="panel">
-        <div class="sec-head">
-          <h2>3. Central Limit Theorem (CLT) Simulator</h2>
-          <p>Draw 600 samples of size <code>n</code> from a non-normal population; watch sample means converge to a Normal Bell Curve.</p>
+      <div class="two-col" style="margin-top:18px;">
+        <div class="sub-box">
+          <h3>Law of Large Numbers (Running Mean → p = 0.5)</h3>
+          <div id="llnChart" class="chart-wrap"></div>
         </div>
-        <div class="controls-grid">
-          <label class="ctrl-box">
-            <span class="ctrl-top"><span>Source Population</span></span>
-            <select id="cltSource">
+        <div class="sub-box">
+          <h3>Central Limit Theorem (Sample Size n = <strong id="cltNVal">30</strong>)</h3>
+          <div class="controls-grid" style="margin-bottom:8px;">
+            <select id="cltSource" aria-label="CLT Population">
               <option value="exponential" selected>Exponential (Right-Skewed)</option>
               <option value="uniform">Uniform (Flat)</option>
               <option value="bimodal">Bimodal (Two Peaks)</option>
             </select>
-          </label>
-          <label class="ctrl-box">
-            <span class="ctrl-top"><span>Sample Size (n)</span><strong id="cltNVal">30</strong></span>
-            <input id="cltNInput" type="range" min="1" max="50" step="1" value="30">
-          </label>
+            <input id="cltNInput" type="range" min="1" max="50" step="1" value="30" aria-label="Sample size n">
+          </div>
+          <div id="cltChart" class="chart-wrap"></div>
+          <div id="cltMeta" class="meta-bar"></div>
         </div>
-        <div id="cltChart" class="chart-wrap"></div>
-        <div id="cltMeta" class="meta-bar"></div>
       </div>
+    </section>
 
-      <div class="panel">
-        <div class="sec-head">
-          <h2>4. Hypothesis Testing (A/B Z-Test) &amp; Bayes Update</h2>
-          <p>Test whether Variant B lifts conversion significantly (<code>α = 0.05</code>) and update a Beta prior.</p>
+    <!-- Chapter IV -->
+    <section id="ch4" class="section panel">
+      <div class="sec-head">
+        <h2>IV. The Muscles: Statistical Power (α, β, 1−β) &amp; Hypothesis Tests</h2>
+        <p>Visualize the overlap between Null (H₀) and Alternative (H₁) distributions, test A/B lift, and inspect parametric &amp; non-parametric test p-values.</p>
+      </div>
+      <div class="two-col">
+        <div class="sub-box">
+          <h3>Type I (α), Type II (β) &amp; Statistical Power (1 − β)</h3>
+          <div class="controls-grid">
+            <label class="ctrl-box">
+              <span class="ctrl-top"><span>Effect Size (d)</span><strong id="effVal">0.5</strong></span>
+              <input id="effInput" type="range" min="0.1" max="1.2" step="0.05" value="0.5">
+            </label>
+            <label class="ctrl-box">
+              <span class="ctrl-top"><span>Group Size (n)</span><strong id="pwrNVal">64</strong></span>
+              <input id="pwrNInput" type="range" min="16" max="200" step="8" value="64">
+            </label>
+          </div>
+          <div id="powerChart" class="chart-wrap"></div>
+          <div id="powerMeta" class="meta-bar"></div>
         </div>
-        <div class="controls-grid">
-          <label class="ctrl-box">
-            <span class="ctrl-top"><span>Group A Conversions (/1000)</span><strong id="abAVal">120</strong></span>
-            <input id="abAInput" type="range" min="50" max="300" step="2" value="120">
-          </label>
-          <label class="ctrl-box">
-            <span class="ctrl-top"><span>Group B Conversions (/1000)</span><strong id="abBVal">158</strong></span>
-            <input id="abBInput" type="range" min="50" max="300" step="2" value="158">
-          </label>
+
+        <div class="sub-box">
+          <h3>A/B Z-Test &amp; Non-Parametric Benchmark Suite</h3>
+          <div class="controls-grid">
+            <label class="ctrl-box">
+              <span class="ctrl-top"><span>Group A Conv (/1000)</span><strong id="abAVal">120</strong></span>
+              <input id="abAInput" type="range" min="50" max="300" step="2" value="120">
+            </label>
+            <label class="ctrl-box">
+              <span class="ctrl-top"><span>Group B Conv (/1000)</span><strong id="abBVal">158</strong></span>
+              <input id="abBInput" type="range" min="50" max="300" step="2" value="158">
+            </label>
+          </div>
+          <div id="abResult" class="result-stack"></div>
+          <div id="suitePills" class="suite-pills"></div>
         </div>
-        <div id="abResult" class="result-stack"></div>
+      </div>
+    </section>
+
+    <!-- Chapter V -->
+    <section id="ch5" class="section panel">
+      <div class="sec-head">
+        <h2>V. The Brain: Modeling, MCMC, Causal DiD &amp; Survival Analysis</h2>
+        <p>OLS vs Ridge shrinkage, Metropolis-Hastings Bayesian posterior, Difference-in-Differences parallel trends, and Kaplan-Meier survival step curve.</p>
+      </div>
+      <div class="two-col">
+        <div class="sub-box">
+          <h3>Causal Inference: Difference-in-Differences (DiD)</h3>
+          <div id="didChart" class="chart-wrap"></div>
+          <div id="didMeta" class="meta-bar"></div>
+        </div>
+        <div class="sub-box">
+          <h3>Survival Analysis: Kaplan-Meier S(t)</h3>
+          <div id="kmChart" class="chart-wrap"></div>
+          <div id="modelCards" class="meta-bar"></div>
+        </div>
       </div>
     </section>
   </main>

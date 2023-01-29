@@ -1,4 +1,4 @@
-"""Central Limit Theorem simulator, hypothesis tests, and Bayesian beta-binomial updates."""
+"""Chapter IV (The Muscles): MLE, Confidence Intervals, Power, Parametric & Non-Parametric Tests."""
 
 from __future__ import annotations
 
@@ -8,53 +8,27 @@ import numpy as np
 from scipy import stats
 
 
-def simulate_clt(
-    source: str = "exponential",
-    sample_size: int = 30,
-    n_samples: int = 800,
-    seed: int = 42,
-    bins: int = 20,
-) -> dict[str, Any]:
-    """Demonstrate convergence of sample means toward Normal(mu, sigma / sqrt(n))."""
-    rng = np.random.default_rng(seed)
-    key = source.lower()
-    if key == "exponential":
-        raw = rng.exponential(scale=1.0, size=(n_samples, sample_size))
-        pop_mean, pop_std = 1.0, 1.0
-    elif key == "uniform":
-        raw = rng.uniform(0.0, 10.0, size=(n_samples, sample_size))
-        pop_mean, pop_std = 5.0, float(np.sqrt(100.0 / 12.0))
-    elif key == "bimodal":
-        mask = rng.random((n_samples, sample_size)) < 0.5
-        raw = np.where(
-            mask,
-            rng.normal(-2.0, 0.6, (n_samples, sample_size)),
-            rng.normal(2.0, 0.6, (n_samples, sample_size)),
-        )
-        pop_mean, pop_std = 0.0, float(np.sqrt(4.0 + 0.36))
-    else:
-        raise ValueError(f"Unknown CLT source population: {source}")
+def mle_normal(values: list[float] | np.ndarray) -> dict[str, float]:
+    """Closed-form Maximum Likelihood Estimates (mu_hat, sigma_hat) for Normal data."""
+    arr = np.asarray(values, dtype=float)
+    mu_hat = float(np.mean(arr))
+    sigma_hat = float(np.sqrt(np.mean((arr - mu_hat) ** 2)))
+    return {"mu_mle": round(mu_hat, 4), "sigma_mle": round(sigma_hat, 4)}
 
-    means = np.mean(raw, axis=1)
-    counts, edges = np.histogram(means, bins=bins)
-    theo_se = pop_std / float(np.sqrt(sample_size))
 
+def statistical_power_z(
+    effect_size: float = 0.4,
+    n_per_group: int = 64,
+    alpha: float = 0.05,
+) -> dict[str, float]:
+    """Compute Type II error (beta) and Power (1 - beta) for a two-sample z-test."""
+    z_crit = float(stats.norm.ppf(1.0 - alpha / 2.0))
+    ncp = effect_size * float(np.sqrt(n_per_group / 2.0))
+    beta = float(stats.norm.cdf(z_crit - ncp) - stats.norm.cdf(-z_crit - ncp))
     return {
-        "source": key,
-        "sample_size": sample_size,
-        "n_samples": n_samples,
-        "empirical_mean": round(float(np.mean(means)), 4),
-        "empirical_se": round(float(np.std(means, ddof=1)), 4),
-        "theoretical_mean": round(pop_mean, 4),
-        "theoretical_se": round(theo_se, 4),
-        "histogram": [
-            {
-                "x0": round(float(edges[i]), 3),
-                "x1": round(float(edges[i + 1]), 3),
-                "count": int(counts[i]),
-            }
-            for i in range(len(counts))
-        ],
+        "alpha": alpha,
+        "beta": round(beta, 4),
+        "power": round(1.0 - beta, 4),
     }
 
 
@@ -80,6 +54,48 @@ def two_proportion_z_test(
         "z_stat": round(z_stat, 4),
         "p_value": round(p_val, 5),
         "reject_null": bool(p_val < alpha),
+    }
+
+
+def run_parametric_and_nonparametric_suite(
+    group_a: list[float],
+    group_b: list[float],
+    group_c: list[float],
+    contingency_2x2: list[list[int]],
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Run t-test, ANOVA, Chi-Square, Fisher Exact, Mann-Whitney U, Kruskal-Wallis & Permutation."""
+    t_stat, t_p = stats.ttest_ind(group_a, group_b, equal_var=False)
+    f_stat, anova_p = stats.f_oneway(group_a, group_b, group_c)
+    chi2_stat, chi2_p, _, _ = stats.chi2_contingency(contingency_2x2)
+    _, fisher_p = stats.fisher_exact(contingency_2x2)
+    u_stat, mw_p = stats.mannwhitneyu(group_a, group_b, alternative="two-sided")
+    h_stat, kw_p = stats.kruskal(group_a, group_b, group_c)
+
+    # Permutation test on difference in means (group_b - group_a)
+    rng = np.random.default_rng(seed)
+    obs_diff = float(np.mean(group_b) - np.mean(group_a))
+    combined = np.concatenate([group_a, group_b])
+    n_a = len(group_a)
+    hits = 0
+    n_perm = 1000
+    for _ in range(n_perm):
+        perm = rng.permutation(combined)
+        diff = float(np.mean(perm[n_a:]) - np.mean(perm[:n_a]))
+        if abs(diff) >= abs(obs_diff):
+            hits += 1
+
+    return {
+        "welch_t_p": round(float(t_p), 5),
+        "anova_f": round(float(f_stat), 4),
+        "anova_p": round(float(anova_p), 5),
+        "chi2_p": round(float(chi2_p), 5),
+        "fisher_exact_p": round(float(fisher_p), 5),
+        "mann_whitney_u": round(float(u_stat), 2),
+        "mann_whitney_p": round(float(mw_p), 5),
+        "kruskal_h": round(float(h_stat), 4),
+        "kruskal_p": round(float(kw_p), 5),
+        "permutation_p": round(hits / n_perm, 4),
     }
 
 

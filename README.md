@@ -1,18 +1,16 @@
 # Statistics & Distributions Visual Lab
 
-Visual, code-backed fundamentals of statistics and probability distributions—from **mean, median, mode** and **skewness** through **discrete & continuous distributions**, the **Central Limit Theorem**, **hypothesis testing & p-values**, and **Bayes' theorem**.
+Comprehensive, visually explained fundamentals of **Statistics, Probability Distributions, Statistical Inference, and Statistical Modeling**, structured across five progressive chapters:
 
-**Live Interactive Visual Explorer:** https://amirthaganeshp.github.io/statistics-and-distributions-lab/
+**Live Interactive 5-Chapter Visual Lab:** https://amirthaganeshp.github.io/statistics-and-distributions-lab/
 
-## Modules
-
-| Module | Concepts Covered | Code / Guide |
+| Chapter | Focus | Guide & Implementation |
 |---|---|---|
-| `00_stats_anatomy_and_basics` | Anatomy of statistical inference (Population → Sample → Statistic → Estimator → Decision) + formulas | [README.md](00_stats_anatomy_and_basics/README.md) |
-| `01_descriptive_statistics` | Mean, median, mode, variance, std dev, IQR, skewness & outlier sensitivity | [descriptive.py](src/stats_lab/descriptive.py) |
-| `02_probability_distributions` | Discrete (Bernoulli, Binomial, Geometric, Poisson) & Continuous (Uniform, Normal, Exponential, Student-t, Chi-Square, Beta) | [distributions.py](src/stats_lab/distributions.py) |
-| `03_clt_and_inference` | Central Limit Theorem simulator, 95% confidence intervals, two-sample A/B z-test, statistical power, Bayes' rule | [inference.py](src/stats_lab/inference.py) |
-| `docs/` | Interactive GitHub Pages lab with live sliders for every distribution, outlier pull, CLT sampling, and hypothesis test | [index.html](docs/index.html) |
+| **I. The Skeleton** | Data Taxonomy (`Nominal/Ordinal/Binary`, `Discrete/Interval/Ratio`), Sampling Methods (`SRS/Stratified/Systematic/Convenience`), RCTs, Simpson's Paradox | [01_skeleton_foundations](01_skeleton_foundations/README.md), [foundations.py](src/stats_lab/foundations.py) |
+| **II. The Organs** | Central Tendency (Mean, Weighted Mean, Median, Mode), Dispersion (`s²`, `s`, `IQR`, `CV`), Z-Scores, Skewness, Excess Kurtosis, KDE & Boxplots | [02_organs_descriptive_eda](02_organs_descriptive_eda/README.md), [descriptive.py](src/stats_lab/descriptive.py) |
+| **III. The Nervous System** | Combinatorics, Bayes' Theorem, All **12** Distributions (Bernoulli, Binomial, Geometric, Poisson, Hypergeometric; Uniform, Normal, Z, Exponential, Student-t, χ², F, Beta), LLN & CLT | [03_nervous_system_probability](03_nervous_system_probability/README.md), [distributions.py](src/stats_lab/distributions.py) |
+| **IV. The Muscles** | MLE, Confidence Intervals, Type I (`α`) vs Type II (`β`) & Power (`1-β`), t-tests, Z-test, ANOVA, Chi-Square, Fisher Exact, Mann-Whitney U, Kruskal-Wallis, Bootstrap & Permutation | [04_muscles_inference](04_muscles_inference/README.md), [inference.py](src/stats_lab/inference.py) |
+| **V. The Brain** | Multiple OLS & Ridge (`L₂`), AIC/BIC, Bayesian MCMC (Metropolis-Hastings), Causal Inference (Difference-in-Differences), Survival Analysis (Kaplan-Meier) | [05_brain_modeling_advanced](05_brain_modeling_advanced/README.md), [modeling.py](src/stats_lab/modeling.py) |
 
 ## Quickstart
 
