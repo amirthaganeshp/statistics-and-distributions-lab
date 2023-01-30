@@ -33,6 +33,8 @@ def describe_sample(
     q1, q3 = np.percentile(arr, [25, 75])
     std = float(np.std(arr, ddof=1)) if arr.size > 1 else 0.0
     var = float(np.var(arr, ddof=1)) if arr.size > 1 else 0.0
+    mad_mean = float(np.mean(np.abs(arr - mean)))
+    mad_median = float(np.median(np.abs(arr - median)))
     cv = (std / abs(mean)) if abs(mean) > 1e-12 else 0.0
     skew = float(stats.skew(arr, bias=False)) if arr.size > 2 and std > 0 else 0.0
     kurt = float(stats.kurtosis(arr, bias=False)) if arr.size > 3 and std > 0 else 0.0
@@ -47,6 +49,8 @@ def describe_sample(
         "range": round(float(np.max(arr) - np.min(arr)), 4),
         "variance": round(var, 4),
         "std_dev": round(std, 4),
+        "mad_mean": round(mad_mean, 4),
+        "mad_median": round(mad_median, 4),
         "cv": round(cv, 4),
         "min": round(float(np.min(arr)), 4),
         "q1": round(float(q1), 4),

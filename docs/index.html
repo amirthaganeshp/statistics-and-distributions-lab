@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Statistics &amp; Distributions Visual Lab | Chapters I–V</title>
-  <meta name="description" content="Complete 5-chapter visual explorer for Foundations, Descriptive EDA, 12 Probability Distributions, LLN & CLT, Inference & Power, OLS/Ridge, MCMC, DiD, and Kaplan-Meier.">
+  <meta name="description" content="Dynamic 5-chapter visual explorer for Foundations, Formulas (Mean/Median/Mode/SD/Var/MAD), Dynamic KDE, 13 Distributions + Cauchy CLT Exception, Spam Type I/II Power, Ridge, DiD & Kaplan-Meier.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -33,34 +33,46 @@
 
   <main class="wrap">
     <section class="hero">
-      <p class="eyebrow">5-Chapter Visual Curriculum · Skeleton → Organs → Nervous System → Muscles → Brain</p>
+      <p class="eyebrow">5-Chapter Interactive Curriculum · Formulas + Dynamic Visuals</p>
       <h1>Statistics, Probability &amp; Inference Lab</h1>
       <p class="lead">
-        Interactive visual walkthrough from <strong>Data Foundations &amp; Simpson's Paradox</strong> through <strong>12 Probability Distributions, LLN &amp; CLT</strong>, <strong>Power &amp; Non-Parametric Tests</strong>, and <strong>OLS/Ridge, MCMC, DiD &amp; Kaplan-Meier</strong>.
+        Interactive visual explorer across all 5 chapters: live <strong>Sampling &amp; Simpson's Paradox</strong>, <strong>Descriptive Formulas + Dynamic KDE</strong>, <strong>13 Distributions (incl. Cauchy CLT Exception)</strong>, <strong>Spam-Filter Type I/II Errors &amp; Power</strong>, and <strong>OLS/Ridge, DiD &amp; Kaplan-Meier</strong>.
       </p>
       <div class="chap-pills">
-        <a href="#ch1">I. Skeleton (Foundations)</a>
-        <a href="#ch2">II. Organs (Descriptive &amp; KDE)</a>
-        <a href="#ch3">III. Nervous System (12 Distributions &amp; CLT)</a>
-        <a href="#ch4">IV. Muscles (Power &amp; Tests)</a>
-        <a href="#ch5">V. Brain (Modeling, DiD &amp; Survival)</a>
+        <a href="#ch1">I. Skeleton (Sampling &amp; Paradox)</a>
+        <a href="#ch2">II. Organs (Formulas &amp; Dynamic KDE)</a>
+        <a href="#ch3">III. Nervous System (13 Distributions, LLN &amp; CLT)</a>
+        <a href="#ch4">IV. Muscles (Spam Type I/II &amp; Tests)</a>
+        <a href="#ch5">V. Brain (Ridge, DiD &amp; Survival)</a>
       </div>
     </section>
 
     <!-- Chapter I -->
     <section id="ch1" class="section panel">
       <div class="sec-head">
-        <h2>I. The Skeleton: Data Foundations, Sampling Bias &amp; Simpson's Paradox</h2>
-        <p>Compare unbiased Stratified/Random sampling against Convenience bias, and see how a confounding variable flips aggregate vs. subgroup rates.</p>
+        <h2>I. The Skeleton: Dynamic Sampling Bias &amp; Simpson's Paradox</h2>
+        <p>Adjust sample size / resample to compare sampling accuracy, and slide the confounder rate to watch Simpson's Paradox flip the overall winner.</p>
       </div>
       <div class="two-col">
         <div class="sub-box">
-          <h3>Sampling Methods vs True Population Mean</h3>
+          <div class="row-between" style="margin-bottom:8px;">
+            <h3>Sampling Methods vs True Mean (75.0)</h3>
+            <button id="btnResample" type="button" class="btn-outline">↻ Resample</button>
+          </div>
+          <label class="ctrl-box" style="margin-bottom:10px;">
+            <span class="ctrl-top"><span>Sample Size (n)</span><strong id="sampNVal">120</strong></span>
+            <input id="sampNInput" type="range" min="15" max="300" step="15" value="120">
+          </label>
           <div id="samplingBars" class="bars-list"></div>
         </div>
+
         <div class="sub-box">
           <h3>Simpson's Paradox (Treatment B vs Treatment A)</h3>
-          <p class="muted">Treatment B wins in <strong>both</strong> Mild and Severe patients, yet looks worse overall!</p>
+          <p class="muted">Treatment B has higher recovery inside <strong>both</strong> Mild (95% vs 90%) and Severe (30% vs 20%) subgroups—slide how often B gets assigned Severe cases:</p>
+          <label class="ctrl-box" style="margin-bottom:10px;">
+            <span class="ctrl-top"><span>Share of Severe Cases Assigned to B</span><strong id="simpVal">80%</strong></span>
+            <input id="simpInput" type="range" min="10" max="90" step="5" value="80">
+          </label>
           <div id="simpsonBars" class="bars-list"></div>
         </div>
       </div>
@@ -69,19 +81,38 @@
     <!-- Chapter II -->
     <section id="ch2" class="section panel">
       <div class="sec-head">
-        <h2>II. The Organs: Descriptive Statistics, Outlier Pull &amp; KDE</h2>
-        <p>Drag the 10th value to watch <strong>Mean</strong> &amp; <strong>Skewness</strong> react while <strong>Median</strong> &amp; <strong>Mode</strong> stay steady, alongside a smooth Gaussian KDE curve.</p>
+        <h2>II. The Organs: Descriptive Formulas, Multi-Parameter Controls &amp; Dynamic KDE</h2>
+        <p>Choose a dataset preset (or enter custom comma-separated numbers), tune the outlier &amp; KDE bandwidth <code>h</code>, and inspect live values alongside exact mathematical formulas.</p>
       </div>
-      <div class="ctrl-row">
+      <div class="controls-grid">
         <label class="ctrl-box">
-          <span class="ctrl-top"><span>10th Value (Outlier X)</span><strong id="outlierVal">55</strong></span>
-          <input id="outlierInput" type="range" min="40" max="160" step="1" value="55">
+          <span class="ctrl-top"><span>Dataset Preset</span></span>
+          <select id="edaPreset">
+            <option value="clean" selected>Symmetric / Normal-like</option>
+            <option value="skewed">Right-Skewed (Salaries)</option>
+            <option value="bimodal">Bimodal (Two Clusters)</option>
+            <option value="custom">Custom Values Below</option>
+          </select>
         </label>
-        <div id="descStats" class="kpi-inline"></div>
+        <label class="ctrl-box">
+          <span class="ctrl-top"><span>Custom Values (comma-separated)</span></span>
+          <input id="edaCustom" type="text" value="42, 45, 46, 48, 48, 50, 51, 52, 54, 55">
+        </label>
+        <label class="ctrl-box">
+          <span class="ctrl-top"><span>Extra Outlier Value (X)</span><strong id="outlierVal">88</strong></span>
+          <input id="outlierInput" type="range" min="35" max="160" step="1" value="88">
+        </label>
+        <label class="ctrl-box">
+          <span class="ctrl-top"><span>KDE Bandwidth (h)</span><strong id="kdeBwVal">4.5</strong></span>
+          <input id="kdeBwInput" type="range" min="0.8" max="12.0" step="0.2" value="4.5">
+        </label>
       </div>
-      <div id="dotPlot" class="chart-wrap"></div>
-      <div class="sub-box" style="margin-top:14px;">
-        <h3>Gaussian Kernel Density Estimate (KDE)</h3>
+
+      <div id="formulaGrid" class="formula-grid"></div>
+      <div id="dotPlot" class="chart-wrap" style="margin-top:12px;"></div>
+      <div class="sub-box" style="margin-top:12px;">
+        <h3>Dynamic Histogram + Live Gaussian Kernel Density Estimate (KDE)</h3>
+        <p class="muted">Formula: <code>f̂(x) = (1 / nh) Σ K((x − xᵢ) / h)</code> — small <code>h</code> overfits spikes; large <code>h</code> oversmooths.</p>
         <div id="kdeChart" class="chart-wrap"></div>
       </div>
     </section>
@@ -90,8 +121,8 @@
     <section id="ch3" class="section panel">
       <div class="sec-head row-between">
         <div>
-          <h2>III. The Nervous System: All 12 Distributions, LLN &amp; CLT</h2>
-          <p id="distDesc">Select any Discrete or Continuous distribution and tune its parameters live.</p>
+          <h2>III. The Nervous System: 13 Distributions (w/ Formulas), LLN &amp; CLT (+ Cauchy Exception)</h2>
+          <p id="distDesc">Select any distribution to view its PMF/PDF, Mean, Variance, and SD formulas plus live parameter sliders.</p>
         </div>
         <select id="distSelect" aria-label="Select distribution">
           <optgroup label="Discrete (PMF)">
@@ -99,7 +130,7 @@
             <option value="binomial" selected>Binomial(n, p)</option>
             <option value="geometric">Geometric(p)</option>
             <option value="poisson">Poisson(λ)</option>
-            <option value="hypergeometric">Hypergeometric(M, n, N)</option>
+            <option value="hypergeometric">Hypergeometric(M, K, N)</option>
           </optgroup>
           <optgroup label="Continuous (PDF)">
             <option value="normal">Normal(μ, σ)</option>
@@ -110,27 +141,53 @@
             <option value="chi2">Chi-Square(k)</option>
             <option value="f_dist">F-Distribution(d1, d2)</option>
             <option value="beta">Beta(α, β)</option>
+            <option value="cauchy">Cauchy(x₀, γ) — Heavy-Tailed CLT Exception</option>
           </optgroup>
         </select>
       </div>
+      <div id="distFormulaBar" class="formula-banner"></div>
       <div id="distControls" class="controls-grid"></div>
       <div id="distChart" class="chart-wrap"></div>
       <div id="distMeta" class="meta-bar"></div>
 
       <div class="two-col" style="margin-top:18px;">
         <div class="sub-box">
-          <h3>Law of Large Numbers (Running Mean → p = 0.5)</h3>
+          <div class="row-between" style="margin-bottom:6px;">
+            <h3>Law of Large Numbers (LLN)</h3>
+            <button id="btnLlnRerun" type="button" class="btn-outline">↻ Flip Again</button>
+          </div>
+          <div class="controls-grid" style="margin-bottom:8px;">
+            <label class="ctrl-box">
+              <span class="ctrl-top"><span>True p</span><strong id="llnPVal">0.50</strong></span>
+              <input id="llnPInput" type="range" min="0.1" max="0.9" step="0.05" value="0.5">
+            </label>
+            <label class="ctrl-box">
+              <span class="ctrl-top"><span>Trials</span><strong id="llnNVal">400</strong></span>
+              <input id="llnNInput" type="range" min="50" max="1000" step="50" value="400">
+            </label>
+          </div>
           <div id="llnChart" class="chart-wrap"></div>
         </div>
+
         <div class="sub-box">
-          <h3>Central Limit Theorem (Sample Size n = <strong id="cltNVal">30</strong>)</h3>
+          <h3>Central Limit Theorem (CLT) &amp; Cauchy Exception</h3>
           <div class="controls-grid" style="margin-bottom:8px;">
-            <select id="cltSource" aria-label="CLT Population">
-              <option value="exponential" selected>Exponential (Right-Skewed)</option>
-              <option value="uniform">Uniform (Flat)</option>
-              <option value="bimodal">Bimodal (Two Peaks)</option>
-            </select>
-            <input id="cltNInput" type="range" min="1" max="50" step="1" value="30" aria-label="Sample size n">
+            <label class="ctrl-box">
+              <span class="ctrl-top"><span>Population Distribution</span></span>
+              <select id="cltSource" aria-label="CLT Population">
+                <option value="exponential" selected>Exponential (Right-Skewed)</option>
+                <option value="uniform">Uniform (Flat)</option>
+                <option value="binomial">Binomial(10, 0.2) (Discrete Skewed)</option>
+                <option value="poisson">Poisson(λ = 2) (Count Skewed)</option>
+                <option value="chi2">Chi-Square(df = 2)</option>
+                <option value="bimodal">Bimodal (Two Peaks)</option>
+                <option value="cauchy">Cauchy(0, 1) — CLT FAILS (∞ Variance!)</option>
+              </select>
+            </label>
+            <label class="ctrl-box">
+              <span class="ctrl-top"><span>Sample Size (n)</span><strong id="cltNVal">30</strong></span>
+              <input id="cltNInput" type="range" min="1" max="100" step="1" value="30">
+            </label>
           </div>
           <div id="cltChart" class="chart-wrap"></div>
           <div id="cltMeta" class="meta-bar"></div>
@@ -141,19 +198,39 @@
     <!-- Chapter IV -->
     <section id="ch4" class="section panel">
       <div class="sec-head">
-        <h2>IV. The Muscles: Statistical Power (α, β, 1−β) &amp; Hypothesis Tests</h2>
-        <p>Visualize the overlap between Null (H₀) and Alternative (H₁) distributions, test A/B lift, and inspect parametric &amp; non-parametric test p-values.</p>
+        <h2>IV. The Muscles: Type I &amp; Type II Errors (Spam Detection Example) &amp; Hypothesis Tests</h2>
+        <p>Think of an <strong>Email Spam Filter</strong> testing <code>H₀: Email is Legitimate (Ham)</code> vs <code>Hₐ: Email is Spam</code>.</p>
       </div>
+
+      <div class="spam-grid" style="margin-bottom:14px;">
+        <div class="spam-card err1">
+          <strong>Type I Error (α · False Positive)</strong>
+          <span>Flagging a <b>real important email</b> (e.g., job offer!) as Spam and hiding it from your Inbox.</span>
+        </div>
+        <div class="spam-card err2">
+          <strong>Type II Error (β · False Negative)</strong>
+          <span>Letting an <b>actual Spam email</b> slip past the filter into your Inbox.</span>
+        </div>
+        <div class="spam-card pwr">
+          <strong>Statistical Power (1 − β · True Positive)</strong>
+          <span>Correctly catching Spam while keeping real emails safe. Lowering α increases β unless signal separation or <code>n</code> increases!</span>
+        </div>
+      </div>
+
       <div class="two-col">
         <div class="sub-box">
-          <h3>Type I (α), Type II (β) &amp; Statistical Power (1 − β)</h3>
+          <h3>Interactive Spam-Filter Threshold, α, β &amp; Power</h3>
           <div class="controls-grid">
             <label class="ctrl-box">
-              <span class="ctrl-top"><span>Effect Size (d)</span><strong id="effVal">0.5</strong></span>
-              <input id="effInput" type="range" min="0.1" max="1.2" step="0.05" value="0.5">
+              <span class="ctrl-top"><span>Filter Threshold (Cutoff z*)</span><strong id="thrVal">1.96</strong></span>
+              <input id="thrInput" type="range" min="0.5" max="3.2" step="0.05" value="1.96">
             </label>
             <label class="ctrl-box">
-              <span class="ctrl-top"><span>Group Size (n)</span><strong id="pwrNVal">64</strong></span>
+              <span class="ctrl-top"><span>Spam Signal Separation (d)</span><strong id="effVal">0.55</strong></span>
+              <input id="effInput" type="range" min="0.1" max="1.2" step="0.05" value="0.55">
+            </label>
+            <label class="ctrl-box">
+              <span class="ctrl-top"><span>Sample / Evidence Size (n)</span><strong id="pwrNVal">64</strong></span>
               <input id="pwrNInput" type="range" min="16" max="200" step="8" value="64">
             </label>
           </div>
@@ -182,20 +259,41 @@
     <!-- Chapter V -->
     <section id="ch5" class="section panel">
       <div class="sec-head">
-        <h2>V. The Brain: Modeling, MCMC, Causal DiD &amp; Survival Analysis</h2>
-        <p>OLS vs Ridge shrinkage, Metropolis-Hastings Bayesian posterior, Difference-in-Differences parallel trends, and Kaplan-Meier survival step curve.</p>
+        <h2>V. The Brain: Dynamic OLS vs Ridge, Causal DiD &amp; Kaplan-Meier Survival</h2>
+        <p>Tune Ridge regularization (<code>λ</code>), causal treatment effect (<code>Δ</code>), and survival hazard/censoring dynamically.</p>
       </div>
       <div class="two-col">
         <div class="sub-box">
-          <h3>Causal Inference: Difference-in-Differences (DiD)</h3>
+          <h3>OLS vs Ridge (L₂) Shrinkage</h3>
+          <label class="ctrl-box" style="margin-bottom:8px;">
+            <span class="ctrl-top"><span>Ridge Penalty (λ)</span><strong id="ridgeVal">0</strong></span>
+            <input id="ridgeInput" type="range" min="0" max="60" step="2" value="0">
+          </label>
+          <div id="regChart" class="chart-wrap"></div>
+          <div id="regMeta" class="meta-bar"></div>
+        </div>
+
+        <div class="sub-box">
+          <h3>Causal Difference-in-Differences (DiD)</h3>
+          <label class="ctrl-box" style="margin-bottom:8px;">
+            <span class="ctrl-top"><span>True Treatment Lift (+Δ)</span><strong id="didLiftVal">+7.0</strong></span>
+            <input id="didLiftInput" type="range" min="-4" max="14" step="0.5" value="7">
+          </label>
           <div id="didChart" class="chart-wrap"></div>
           <div id="didMeta" class="meta-bar"></div>
         </div>
-        <div class="sub-box">
-          <h3>Survival Analysis: Kaplan-Meier S(t)</h3>
-          <div id="kmChart" class="chart-wrap"></div>
-          <div id="modelCards" class="meta-bar"></div>
+      </div>
+
+      <div class="sub-box" style="margin-top:16px;">
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3>Survival Analysis: Kaplan-Meier S(t) (Control vs Treatment)</h3>
+          <label class="ctrl-box" style="min-width:240px;">
+            <span class="ctrl-top"><span>Treatment Hazard Multiplier</span><strong id="kmHazVal">0.55×</strong></span>
+            <input id="kmHazInput" type="range" min="0.25" max="1.50" step="0.05" value="0.55">
+          </label>
         </div>
+        <div id="kmChart" class="chart-wrap"></div>
+        <div id="modelCards" class="meta-bar"></div>
       </div>
     </section>
   </main>

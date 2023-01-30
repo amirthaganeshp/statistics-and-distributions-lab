@@ -26,6 +26,8 @@
       "range": 12.0,
       "variance": 14.0278,
       "std_dev": 3.7454,
+      "mad_mean": 2.9383,
+      "mad_median": 3.0,
       "cv": 0.0773,
       "min": 42.0,
       "q1": 46.0,

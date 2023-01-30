@@ -48,6 +48,8 @@ def test_chapter1_foundations_and_simpsons_paradox() -> None:
 def test_chapter2_descriptive_cv_kurtosis_and_kde() -> None:
     stats_out = describe_sample([42, 45, 46, 48, 48, 50, 51, 52, 54], weights=None)
     assert stats_out["mode"] == 48.0
+    assert stats_out["mad_mean"] > 0.0
+    assert stats_out["mad_median"] == 3.0
     assert stats_out["cv"] > 0.0
     assert len(stats_out["z_scores"]) == 9
 
@@ -69,6 +71,12 @@ def test_chapter3_combinatorics_bayes_all_distributions_lln_clt() -> None:
 
     f_d = evaluate_continuous("f_dist", {"dfn": 5, "dfd": 10})
     assert f_d["mean"] == pytest.approx(1.25, abs=0.05)
+
+    cauchy = evaluate_continuous("cauchy", {"x0": 0.0, "gamma": 1.0})
+    assert cauchy["mean"] is None and cauchy["variance"] is None
+
+    cauchy_clt = simulate_clt("cauchy", sample_size=50, n_samples=200)
+    assert cauchy_clt["theoretical_mean"] is None
 
     lln = simulate_lln(500, p=0.5)
     assert abs(lln["final_estimate"] - 0.5) < 0.08

@@ -111,16 +111,23 @@ def evaluate_continuous(
         beta = float(params.get("beta", 5.0))
         xs = np.linspace(0.005, 0.995, n_points)
         dist = stats.beta(alpha, beta)
+    elif key == "cauchy":
+        x0 = float(params.get("x0", 0.0))
+        gamma = float(params.get("gamma", 1.0))
+        xs = np.linspace(x0 - 8.0 * gamma, x0 + 8.0 * gamma, n_points)
+        dist = stats.cauchy(loc=x0, scale=gamma)
     else:
         raise ValueError(f"Unknown continuous distribution: {name}")
 
+    has_mean = key != "cauchy" and np.isfinite(dist.mean())
+    has_var = key != "cauchy" and np.isfinite(dist.var())
     return {
         "name": key,
         "x": np.round(xs, 4).tolist(),
         "pdf": np.round(dist.pdf(xs), 5).tolist(),
         "cdf": np.round(dist.cdf(xs), 5).tolist(),
-        "mean": round(float(dist.mean()), 4) if np.isfinite(dist.mean()) else None,
-        "variance": round(float(dist.var()), 4) if np.isfinite(dist.var()) else None,
+        "mean": round(float(dist.mean()), 4) if has_mean else None,
+        "variance": round(float(dist.var()), 4) if has_var else None,
     }
 
 
@@ -161,12 +168,22 @@ def simulate_clt(
             rng.normal(2.0, 0.6, (n_samples, sample_size)),
         )
         pop_mean, pop_std = 0.0, float(np.sqrt(4.0 + 0.36))
+    elif key == "cauchy":
+        # CLT exception: Cauchy has undefined mean & infinite variance,
+        # so sample means remain Cauchy(0, 1) regardless of n!
+        raw = rng.standard_cauchy(size=(n_samples, sample_size))
+        pop_mean, pop_std = None, None
     else:
         raise ValueError(f"Unknown CLT source population: {source}")
 
     means = np.mean(raw, axis=1)
-    counts, edges = np.histogram(means, bins=bins)
-    theo_se = pop_std / float(np.sqrt(sample_size))
+    if key == "cauchy":
+        clipped = np.clip(means, -10.0, 10.0)
+        counts, edges = np.histogram(clipped, bins=bins)
+        theo_se = None
+    else:
+        counts, edges = np.histogram(means, bins=bins)
+        theo_se = pop_std / float(np.sqrt(sample_size))
 
     return {
         "source": key,
@@ -174,8 +191,8 @@ def simulate_clt(
         "n_samples": n_samples,
         "empirical_mean": round(float(np.mean(means)), 4),
         "empirical_se": round(float(np.std(means, ddof=1)), 4),
-        "theoretical_mean": round(pop_mean, 4),
-        "theoretical_se": round(theo_se, 4),
+        "theoretical_mean": round(pop_mean, 4) if pop_mean is not None else None,
+        "theoretical_se": round(theo_se, 4) if theo_se is not None else None,
         "histogram": [
             {
                 "x0": round(float(edges[i]), 3),
