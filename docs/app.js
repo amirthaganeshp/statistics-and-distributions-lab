@@ -32,6 +32,38 @@ function renderBarList(elId, items, maxVal) {
     </div>`).join('');
 }
 
+// Reusable SVG X & Y Axis Helper
+function buildAxes(w, h, padL, padR, padT, padB, xTicks, yTicks, xLabel, yLabel) {
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  let out = `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="rgba(148,163,184,0.65)" stroke-width="1.3"/>`;
+  out += `<line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="rgba(148,163,184,0.65)" stroke-width="1.3"/>`;
+
+  yTicks.forEach(({ frac, label }) => {
+    const yy = h - padB - frac * plotH;
+    out += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${w - padR}" y2="${yy.toFixed(1)}" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3 3"/>`;
+    out += `<text x="${padL - 7}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="10">${label}</text>`;
+  });
+  xTicks.forEach(({ frac, label }) => {
+    const xx = padL + frac * plotW;
+    out += `<line x1="${xx.toFixed(1)}" y1="${h - padB}" x2="${xx.toFixed(1)}" y2="${h - padB + 4}" stroke="rgba(148,163,184,0.65)"/>`;
+    out += `<text x="${xx.toFixed(1)}" y="${h - padB + 16}" text-anchor="middle" fill="#94a3b8" font-size="10">${label}</text>`;
+  });
+  if (xLabel) {
+    out += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${h - 4}" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600">${xLabel}</text>`;
+  }
+  if (yLabel) {
+    out += `<text x="13" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600" transform="rotate(-90 13 ${(padT + plotH / 2).toFixed(1)})">${yLabel}</text>`;
+  }
+  return out;
+}
+function linTicks(minV, maxV, count, dec) {
+  return Array.from({ length: count }, (_, i) => {
+    const f = i / (count - 1);
+    return { frac: f, label: (minV + f * (maxV - minV)).toFixed(dec) };
+  });
+}
+
 // --- Chapter 0: Probability Lab (Venn, Bayes, Combinatorics) ---
 function updateProbLab() {
   const pA = Number(document.getElementById('pAInput').value);
@@ -47,10 +79,11 @@ function updateProbLab() {
   document.getElementById('vennSvg').innerHTML = `
     <svg viewBox="0 0 320 130">
       <rect x="8" y="8" width="304" height="114" rx="8" fill="none" stroke="rgba(148,163,184,0.3)"/>
-      <circle cx="${160 - sep / 2}" cy="66" r="42" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2"/>
-      <circle cx="${160 + sep / 2}" cy="66" r="42" fill="rgba(52,211,153,0.28)" stroke="#34d399" stroke-width="2"/>
-      <text x="${145 - sep / 2}" y="68" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-weight="700">A (${pA.toFixed(2)})</text>
-      <text x="${175 + sep / 2}" y="68" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-weight="700">B (${pB.toFixed(2)})</text>
+      <text x="18" y="22" fill="#94a3b8" font-size="9.5">Sample Space Ω = 1.00</text>
+      <circle cx="${160 - sep / 2}" cy="68" r="40" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2"/>
+      <circle cx="${160 + sep / 2}" cy="68" r="40" fill="rgba(52,211,153,0.28)" stroke="#34d399" stroke-width="2"/>
+      <text x="${145 - sep / 2}" y="70" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-weight="700">A (${pA.toFixed(2)})</text>
+      <text x="${175 + sep / 2}" y="70" text-anchor="middle" fill="#e2e8f0" font-size="11.5" font-weight="700">B (${pB.toFixed(2)})</text>
     </svg>`;
   document.getElementById('vennMeta').innerHTML = `<span><strong>P(A∩B):</strong> ${pInt.toFixed(3)}</span><span><strong>P(A∪B):</strong> ${pUnion.toFixed(3)}</span><span><strong>P(A|B):</strong> ${pAgivenB.toFixed(3)}</span>`;
 
@@ -82,7 +115,7 @@ function updateProbLab() {
   `;
 }
 
-// --- Chapter I: Sampling vs Configurable True Mean (max 1000, default 100) ---
+// --- Chapter I: Sampling vs Configurable True Mean ---
 let sampSeed = 42;
 function updateSampling() {
   const mu = Math.max(10, Number(document.getElementById('trueMeanInput').value) || 75);
@@ -91,8 +124,7 @@ function updateSampling() {
   document.getElementById('trueMeanTitle').textContent = mu.toFixed(1);
   document.getElementById('sampNVal').textContent = String(n);
 
-  const rng = mulberry32(sampSeed);
-  const pop = [];
+  const rng = mulberry32(sampSeed), pop = [];
   for (let i = 0; i < 400; i++) pop.push(mu - 20 + 6 * randNorm(rng));
   for (let i = 0; i < 400; i++) pop.push(mu + 6 * randNorm(rng));
   for (let i = 0; i < 400; i++) pop.push(mu + 20 + 6 * randNorm(rng));
@@ -127,7 +159,7 @@ function updateSimpson() {
   ], 100);
 }
 
-// --- Chapter II: Sample Generator (n up to 1000, default 100), Skew/Kurtosis & KDE Control Limits ---
+// --- Chapter II: Sample Generator + Skew/Kurtosis + Histogram & KDE w/ Axes ---
 let edaSeed = 99;
 function updateChapter2() {
   const n = Number(document.getElementById('edaNInput').value);
@@ -141,8 +173,7 @@ function updateChapter2() {
   document.getElementById('outlierVal').textContent = `+${outShift}`;
   document.getElementById('kdeBwVal').textContent = bw.toFixed(1);
 
-  const rng = mulberry32(edaSeed);
-  const raw = [];
+  const rng = mulberry32(edaSeed), raw = [];
   for (let i = 0; i < n; i++) {
     let v;
     if (shape === 'symmetrical') v = 50 + 8 * randNorm(rng);
@@ -160,9 +191,8 @@ function updateChapter2() {
   const mid = Math.floor(n / 2);
   const median = n % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 
-  const rounded = sorted.map((v) => Math.round(v));
   const freq = {};
-  rounded.forEach((v) => { freq[v] = (freq[v] || 0) + 1; });
+  sorted.forEach((v) => { const k = Math.round(v); freq[k] = (freq[k] || 0) + 1; });
   const maxF = Math.max(...Object.values(freq));
   const modeVal = Object.keys(freq).find((k) => freq[k] === maxF);
 
@@ -191,13 +221,10 @@ function updateChapter2() {
   ];
   document.getElementById('formulaGrid').innerHTML = cards.map((c) => `<div class="f-card"><div class="f-name">${c.name}</div><div class="f-val">${c.val}</div><code>${c.formula}</code></div>`).join('');
 
-  const kMin = Math.min(sorted[0], mean - 2.3 * sd) - 2;
-  const kMax = Math.max(sorted[n - 1], mean + 2.3 * sd) + 2;
-  const pts = 110;
-  const xs = Array.from({ length: pts }, (_, i) => kMin + (i / (pts - 1)) * (kMax - kMin));
+  const kMin = Math.min(sorted[0], mean - 2.3 * sd) - 2, kMax = Math.max(sorted[n - 1], mean + 2.3 * sd) + 2;
+  const pts = 110, xs = Array.from({ length: pts }, (_, i) => kMin + (i / (pts - 1)) * (kMax - kMin));
   const kdeVals = xs.map((x) => {
-    let s = 0;
-    for (let i = 0; i < n; i++) { const u = (x - sorted[i]) / bw; s += Math.exp(-0.5 * u * u) / 2.506628; }
+    let s = 0; for (let i = 0; i < n; i++) { const u = (x - sorted[i]) / bw; s += Math.exp(-0.5 * u * u) / 2.506628; }
     return s / (n * bw);
   });
 
@@ -206,33 +233,28 @@ function updateChapter2() {
   const binDen = counts.map((c) => c / (n * binW));
   const maxD = Math.max(...kdeVals, ...binDen, 0.005);
 
-  const kw = 960, kh = 225, kpad = 34;
-  const sx = (v) => kpad + ((v - kMin) / (kMax - kMin || 1)) * (kw - kpad * 2);
-  const sy = (d) => kh - kpad - (d / maxD) * (kh - kpad * 2);
+  const kw = 960, kh = 250, pL = 54, pR = 22, pT = 26, pB = 38;
+  const sx = (v) => pL + ((v - kMin) / (kMax - kMin || 1)) * (kw - pL - pR);
+  const sy = (d) => kh - pB - (d / maxD) * (kh - pT - pB);
   const rects = binDen.map((d, i) => {
     const rx = sx(kMin + i * binW), rw = sx(kMin + (i + 1) * binW) - rx, ry = sy(d);
-    return `<rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${Math.max(2, rw - 1).toFixed(1)}" height="${(kh - kpad - ry).toFixed(1)}" fill="rgba(56,189,248,0.18)" stroke="rgba(56,189,248,0.3)" />`;
+    return `<rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${Math.max(2, rw - 1).toFixed(1)}" height="${(kh - pB - ry).toFixed(1)}" fill="rgba(56,189,248,0.18)" stroke="rgba(56,189,248,0.3)" />`;
   }).join('');
 
   const vLine = (val, col, dash, lbl, yOff) => (val >= kMin && val <= kMax)
-    ? `<line x1="${sx(val).toFixed(1)}" y1="${kpad}" x2="${sx(val).toFixed(1)}" y2="${kh - kpad}" stroke="${col}" stroke-width="2" ${dash ? `stroke-dasharray="${dash}"` : ''}/><text x="${sx(val).toFixed(1)}" y="${kpad - 6 + yOff}" text-anchor="middle" fill="${col}" font-size="10" font-weight="700">${lbl}</text>` : '';
+    ? `<line x1="${sx(val).toFixed(1)}" y1="${pT}" x2="${sx(val).toFixed(1)}" y2="${kh - pB}" stroke="${col}" stroke-width="2" ${dash ? `stroke-dasharray="${dash}"` : ''}/><text x="${sx(val).toFixed(1)}" y="${pT - 6 + yOff}" text-anchor="middle" fill="${col}" font-size="9.5" font-weight="700">${lbl}</text>` : '';
 
-  let ctrlSvg = vLine(mean, '#f472b6', '', 'Mean', 0) + vLine(median, '#fbbf24', '', 'Median', 12);
-  if (showSd) {
-    ctrlSvg += vLine(mean - sd, '#f472b6', '4 3', '−1σ', 0) + vLine(mean + sd, '#f472b6', '4 3', '+1σ', 0);
-    ctrlSvg += vLine(mean - 2 * sd, '#f472b6', '2 3', '−2σ', 0) + vLine(mean + 2 * sd, '#f472b6', '2 3', '+2σ', 0);
-  }
-  if (showMad) {
-    ctrlSvg += vLine(median - madMed, '#34d399', '5 3', 'Med−1·MAD', 12) + vLine(median + madMed, '#34d399', '5 3', 'Med+1·MAD', 12);
-    ctrlSvg += vLine(median - 2 * madMed, '#34d399', '2 3', '−2·MAD', 12) + vLine(median + 2 * madMed, '#34d399', '2 3', '+2·MAD', 12);
-  }
+  let ctrlSvg = vLine(mean, '#f472b6', '', 'Mean', 0) + vLine(median, '#fbbf24', '', 'Median', 11);
+  if (showSd) ctrlSvg += vLine(mean - sd, '#f472b6', '4 3', '−1σ', 0) + vLine(mean + sd, '#f472b6', '4 3', '+1σ', 0) + vLine(mean - 2 * sd, '#f472b6', '2 3', '−2σ', 0) + vLine(mean + 2 * sd, '#f472b6', '2 3', '+2σ', 0);
+  if (showMad) ctrlSvg += vLine(median - madMed, '#34d399', '5 3', '−1·MAD', 11) + vLine(median + madMed, '#34d399', '5 3', '+1·MAD', 11) + vLine(median - 2 * madMed, '#34d399', '2 3', '−2·MAD', 11) + vLine(median + 2 * madMed, '#34d399', '2 3', '+2·MAD', 11);
 
   const kdPath = xs.map((x, i) => `${i === 0 ? 'M' : 'L'}${sx(x).toFixed(1)},${sy(kdeVals[i]).toFixed(1)}`).join(' ');
-  document.getElementById('kdeChart').innerHTML = `<svg viewBox="0 0 ${kw} ${kh}"><rect x="${kpad}" y="${kpad}" width="${kw - kpad * 2}" height="${kh - kpad * 2}" fill="none" stroke="rgba(148,163,184,0.22)"/>${rects}<path d="${kdPath}" fill="none" stroke="#38bdf8" stroke-width="2.6"/>${ctrlSvg}</svg>`;
-  document.getElementById('kdeLegend').innerHTML = `<span style="color:#f472b6">Pink: Mean (${mean.toFixed(1)}) &amp; ±1σ/±2σ Control Limits ([${(mean - 2 * sd).toFixed(1)}, ${(mean + 2 * sd).toFixed(1)}])</span><span style="color:#34d399">Green: Robust Median (${median.toFixed(1)}) &amp; ±1/2 MAD ([${(median - 2 * madMed).toFixed(1)}, ${(median + 2 * madMed).toFixed(1)}])</span>`;
+  const axes = buildAxes(kw, kh, pL, pR, pT, pB, linTicks(kMin, kMax, 6, 1), linTicks(0, maxD, 4, 3), 'Observed Value (x)', 'Density f̂(x)');
+  document.getElementById('kdeChart').innerHTML = `<svg viewBox="0 0 ${kw} ${kh}">${axes}${rects}<path d="${kdPath}" fill="none" stroke="#38bdf8" stroke-width="2.6"/>${ctrlSvg}</svg>`;
+  document.getElementById('kdeLegend').innerHTML = `<span style="color:#f472b6">Pink: Mean (${mean.toFixed(1)}) &amp; ±1σ/±2σ ([${(mean - 2 * sd).toFixed(1)}, ${(mean + 2 * sd).toFixed(1)}])</span><span style="color:#34d399">Green: Median (${median.toFixed(1)}) &amp; ±1/2 MAD ([${(median - 2 * madMed).toFixed(1)}, ${(median + 2 * madMed).toFixed(1)}])</span>`;
 }
 
-// --- Chapter III: 14 Distributions + Real-Life Use + LLN + CLT up to 10,000 ---
+// --- Chapter III: 14 Distributions + Axes + LLN + Exact Smooth CLT (n up to 10,000) ---
 function logGamma(z) {
   const p = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
   if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
@@ -260,8 +282,7 @@ const DIST_CONFIG = {
 };
 
 function renderDistControls() {
-  const key = document.getElementById('distSelect').value;
-  const cfg = DIST_CONFIG[key];
+  const key = document.getElementById('distSelect').value, cfg = DIST_CONFIG[key];
   document.getElementById('distDesc').textContent = cfg.desc;
   document.getElementById('distUseCard').innerHTML = `<strong>When Used in Real Life:</strong> ${cfg.real}`;
   document.getElementById('distFormulaBar').innerHTML = `<span>Formula: <code>${cfg.f.law}</code></span><span>Mean: <code>${cfg.f.mean}</code></span><span>Variance: <code>${cfg.f.var}</code></span><span>SD: <code>${cfg.f.sd}</code></span>`;
@@ -274,7 +295,7 @@ function renderDistControls() {
 function drawDistribution() {
   const key = document.getElementById('distSelect').value, cfg = DIST_CONFIG[key];
   const pVal = (id) => { const v = Number(document.getElementById(`d_${id}`).value); document.getElementById(`d_${id}_val`).textContent = String(v); return v; };
-  const w = 960, h = 210, pad = 38;
+  const w = 960, h = 230, pL = 56, pR = 22, pT = 20, pB = 38;
   let meanTxt = '', varTxt = '', sdTxt = '';
   if (cfg.type === 'discrete') {
     let xs = [], ys = [];
@@ -284,12 +305,14 @@ function drawDistribution() {
     else if (key === 'hypergeometric') { const M = 50, K = pVal('K'), N = pVal('N'), tot = comb(M, N); xs = Array.from({ length: N + 1 }, (_, k) => k); ys = xs.map((k) => (comb(K, k) * comb(M - K, N - k)) / tot); meanTxt = ((N * K) / M).toFixed(2); varTxt = ((N * K * (M - K) * (M - N)) / (M * M * (M - 1))).toFixed(3); }
     else { const lam = pVal('lam'), maxK = Math.max(15, Math.ceil(lam * 2.6)); xs = Array.from({ length: maxK + 1 }, (_, k) => k); ys = xs.map((k) => (Math.exp(-lam) * lam ** k) / fact(k)); meanTxt = lam.toFixed(2); varTxt = lam.toFixed(2); }
     sdTxt = Math.sqrt(Number(varTxt)).toFixed(3);
-    const maxY = Math.max(...ys, 0.05), bw = (w - pad * 2) / xs.length;
+    const maxY = Math.max(...ys, 0.05), bw = (w - pL - pR) / xs.length;
     const bars = xs.map((xv, i) => {
-      const bh = (ys[i] / maxY) * (h - pad * 2), bx = pad + i * bw + 3, by = h - pad - bh;
-      return `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${Math.max(4, bw - 6).toFixed(1)}" height="${bh.toFixed(1)}" fill="#38bdf8" rx="3" /><text x="${(bx + Math.max(4, bw - 6) / 2).toFixed(1)}" y="${h - 14}" text-anchor="middle" fill="#94a3b8" font-size="11">${xv}</text>`;
+      const bh = (ys[i] / maxY) * (h - pT - pB), bx = pL + i * bw + 3, by = h - pB - bh;
+      return `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${Math.max(4, bw - 6).toFixed(1)}" height="${bh.toFixed(1)}" fill="#38bdf8" rx="3" />`;
     }).join('');
-    document.getElementById('distChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}"><rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="none" stroke="rgba(148,163,184,0.22)"/>${bars}</svg>`;
+    const xTicks = xs.filter((_, i) => xs.length <= 16 || i % 2 === 0).map((xv) => ({ frac: (xs.indexOf(xv) + 0.5) / xs.length, label: String(xv) }));
+    const axes = buildAxes(w, h, pL, pR, pT, pB, xTicks, linTicks(0, maxY, 4, 2), 'Outcome Value (k)', 'Probability P(X=k)');
+    document.getElementById('distChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}${bars}</svg>`;
   } else {
     let xMin = -5, xMax = 5, fn = (x) => x;
     if (key === 'normal' || key === 'standard_normal') { const mu = key === 'standard_normal' ? 0 : pVal('mu'), sig = key === 'standard_normal' ? 1 : pVal('sig'); xMin = -10; xMax = 10; fn = (x) => Math.exp(-0.5 * ((x - mu) / sig) ** 2) / (sig * 2.506628); meanTxt = mu.toFixed(2); varTxt = (sig * sig).toFixed(2); sdTxt = sig.toFixed(2); }
@@ -301,9 +324,10 @@ function drawDistribution() {
     else if (key === 'beta') { const a = pVal('a'), b = pVal('b'), B = Math.exp(logGamma(a) + logGamma(b) - logGamma(a + b)); xMin = 0.01; xMax = 0.99; fn = (x) => (x ** (a - 1) * (1 - x) ** (b - 1)) / B; meanTxt = (a / (a + b)).toFixed(3); const vn = (a * b) / (((a + b) ** 2) * (a + b + 1)); varTxt = vn.toFixed(4); sdTxt = Math.sqrt(vn).toFixed(3); }
     else { const x0 = pVal('x0'), gam = pVal('gam'); xMin = -10; xMax = 10; fn = (x) => 1 / (Math.PI * gam * (1 + ((x - x0) / gam) ** 2)); meanTxt = 'Undefined'; varTxt = '∞ (Undefined)'; sdTxt = `Undefined (Median=${x0.toFixed(1)})`; }
     const pts = 120, xs = Array.from({ length: pts }, (_, i) => xMin + (i / (pts - 1)) * (xMax - xMin)), ys = xs.map(fn);
-    const maxY = Math.max(...ys, 0.1), sx = (i) => pad + (i / (pts - 1)) * (w - pad * 2), sy = (v) => h - pad - (v / maxY) * (h - pad * 2);
+    const maxY = Math.max(...ys, 0.1), sx = (i) => pL + (i / (pts - 1)) * (w - pL - pR), sy = (v) => h - pB - (v / maxY) * (h - pT - pB);
     const d = ys.map((v, i) => `${i === 0 ? 'M' : 'L'}${sx(i).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
-    document.getElementById('distChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}"><rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="none" stroke="rgba(148,163,184,0.22)"/><path d="${d} L${sx(pts - 1).toFixed(1)},${h - pad} L${sx(0).toFixed(1)},${h - pad} Z" fill="rgba(56,189,248,0.2)"/><path d="${d}" fill="none" stroke="#38bdf8" stroke-width="2.6"/></svg>`;
+    const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(xMin, xMax, 6, 1), linTicks(0, maxY, 4, 2), 'Random Variable (x)', 'Density f(x)');
+    document.getElementById('distChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}<path d="${d} L${sx(pts - 1).toFixed(1)},${h - pB} L${sx(0).toFixed(1)},${h - pB} Z" fill="rgba(56,189,248,0.2)"/><path d="${d}" fill="none" stroke="#38bdf8" stroke-width="2.6"/></svg>`;
   }
   document.getElementById('distMeta').innerHTML = `<span><strong>Mean:</strong> ${meanTxt}</span><span><strong>Variance:</strong> ${varTxt}</span><span><strong>SD:</strong> ${sdTxt}</span>`;
 }
@@ -314,10 +338,11 @@ function updateLln() {
   document.getElementById('llnPVal').textContent = p.toFixed(2); document.getElementById('llnNVal').textContent = String(N);
   const rng = mulberry32(llnSeed), running = []; let hits = 0;
   for (let i = 1; i <= N; i++) { if (rng() < p) hits++; running.push(hits / i); }
-  const w = 440, h = 195, pad = 28;
-  const path = running.map((v, i) => `${i === 0 ? 'M' : 'L'}${(pad + (i / (N - 1)) * (w - pad * 2)).toFixed(1)},${(h - pad - v * (h - pad * 2)).toFixed(1)}`).join(' ');
-  const py = h - pad - p * (h - pad * 2);
-  document.getElementById('llnChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}"><rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="none" stroke="rgba(148,163,184,0.22)"/><line x1="${pad}" y1="${py.toFixed(1)}" x2="${w - pad}" y2="${py.toFixed(1)}" stroke="#f472b6" stroke-dasharray="4 3"/><path d="${path}" fill="none" stroke="#38bdf8" stroke-width="2.2"/><text x="${w / 2}" y="${h - 8}" text-anchor="middle" fill="#94a3b8" font-size="11">Sample p̂ = ${running[N - 1].toFixed(3)} vs true p = ${p.toFixed(2)}</text></svg>`;
+  const w = 440, h = 215, pL = 48, pR = 16, pT = 16, pB = 36;
+  const path = running.map((v, i) => `${i === 0 ? 'M' : 'L'}${(pL + (i / (N - 1)) * (w - pL - pR)).toFixed(1)},${(h - pB - v * (h - pT - pB)).toFixed(1)}`).join(' ');
+  const py = h - pB - p * (h - pT - pB);
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(1, N, 5, 0), linTicks(0, 1, 5, 2), `Trials (1 to ${N})`, 'Running Prop p̂');
+  document.getElementById('llnChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}<line x1="${pL}" y1="${py.toFixed(1)}" x2="${w - pR}" y2="${py.toFixed(1)}" stroke="#f472b6" stroke-dasharray="4 3"/><path d="${path}" fill="none" stroke="#38bdf8" stroke-width="2.2"/><text x="${w - pR - 4}" y="${py - 5}" text-anchor="end" fill="#f472b6" font-size="10" font-weight="700">True p = ${p.toFixed(2)} (p̂=${running[N - 1].toFixed(3)})</text></svg>`;
 }
 
 const CLT_PRESETS = [1, 5, 30, 100, 1000, 5000, 10000];
@@ -330,24 +355,28 @@ document.getElementById('cltPresets').querySelectorAll('.seg-btn').forEach((b) =
 function updateClt() {
   const src = document.getElementById('cltSource').value;
   const n = Math.max(1, Math.min(10000, Number(document.getElementById('cltNInput').value) || 100));
+  const lockAxis = document.getElementById('cltLockAxis').checked;
   document.getElementById('cltNVal').textContent = n.toLocaleString();
   const rng = mulberry32(101);
-  const reps = n > 1000 ? 220 : n > 200 ? 350 : 700;
+  // Use 3000 simulated sample means so every histogram (even at n=5000 or n=10000) is smooth!
+  const reps = 3000;
   const means = [];
+  const POP_CFG = {
+    exponential: { mu: 1, sd: 1, min: 0, max: 5 },
+    uniform: { mu: 5, sd: 10 / Math.sqrt(12), min: 0, max: 10 },
+    binomial: { mu: 2, sd: Math.sqrt(1.6), min: 0, max: 7 },
+    poisson: { mu: 2, sd: Math.sqrt(2), min: 0, max: 7 },
+    chi2: { mu: 2, sd: 2, min: 0, max: 8 },
+    bimodal: { mu: 0, sd: Math.sqrt(4.36), min: -4.5, max: 4.5 },
+    cauchy: { mu: 0, sd: null, min: -10, max: 10 },
+  }[src];
 
   for (let r = 0; r < reps; r++) {
     if (src === 'cauchy') {
-      // Exact CLT invariant: sample mean of n i.i.d. Cauchy(0,1) IS still Cauchy(0,1)! Verify directly for small n, direct exact draw when n>=2000 for instant render
-      let sum = 0;
-      const steps = Math.min(n, 1500);
-      for (let i = 0; i < steps; i++) sum += Math.tan(Math.PI * (rng() - 0.5));
-      means.push(sum / steps);
-    } else if (n > 400 && src !== 'cauchy') {
-      // High-n exact moments (Exp mu=1,sd=1; Unif mu=5,sd=10/sqrt(12); Bin(10,0.2) mu=2,sd=sqrt(1.6); Pois(2) mu=2,sd=sqrt(2); Chi2(2) mu=2,sd=2; Bimodal mu=0,sd=sqrt(4.36))
-      const cfg = {
-        exponential: [1, 1], uniform: [5, 2.88675], binomial: [2, 1.2649], poisson: [2, 1.4142], chi2: [2, 2], bimodal: [0, 2.088],
-      }[src];
-      means.push(cfg[0] + (cfg[1] / Math.sqrt(n)) * randNorm(rng));
+      // Sample mean of n i.i.d. Cauchy(0,1) is ALWAYS identically distributed as Cauchy(0,1)
+      means.push(Math.tan(Math.PI * (rng() - 0.5)));
+    } else if (n > 150) {
+      means.push(POP_CFG.mu + (POP_CFG.sd / Math.sqrt(n)) * randNorm(rng));
     } else {
       let sum = 0;
       for (let i = 0; i < n; i++) {
@@ -364,18 +393,59 @@ function updateClt() {
   }
 
   const clipped = src === 'cauchy' ? means.map((m) => Math.max(-10, Math.min(10, m))) : means;
-  const minM = src === 'cauchy' ? -10 : Math.min(...clipped), maxM = src === 'cauchy' ? 10 : Math.max(...clipped);
-  const bins = 24, counts = Array(bins).fill(0);
-  clipped.forEach((m) => counts[Math.min(bins - 1, Math.max(0, Math.floor(((m - minM) / (maxM - minM || 1)) * bins)))]++);
+  let minM, maxM;
+  if (src === 'cauchy') { minM = -10; maxM = 10; }
+  else if (lockAxis || n === 1) { minM = POP_CFG.min; maxM = POP_CFG.max; }
+  else {
+    const seTheo = POP_CFG.sd / Math.sqrt(n);
+    minM = POP_CFG.mu - 3.6 * seTheo;
+    maxM = POP_CFG.mu + 3.6 * seTheo;
+  }
+
+  const bins = lockAxis && n > 30 ? 50 : 28;
+  const binW = (maxM - minM) / bins;
+  const counts = Array(bins).fill(0);
+  clipped.forEach((m) => {
+    const idx = Math.floor((m - minM) / binW);
+    if (idx >= 0 && idx < bins) counts[idx]++;
+  });
+  const empDen = counts.map((c) => c / (reps * binW));
+
+  // Overlay exact Normal N(mu, sd/sqrt(n)) curve for comparison
+  const curveXs = Array.from({ length: 100 }, (_, i) => minM + (i / 99) * (maxM - minM));
+  let theoDen = [];
+  if (src !== 'cauchy') {
+    const se = POP_CFG.sd / Math.sqrt(n);
+    theoDen = curveXs.map((x) => Math.exp(-0.5 * ((x - POP_CFG.mu) / se) ** 2) / (se * 2.506628));
+  }
+
+  const maxY = Math.max(...empDen, ...(theoDen.length ? theoDen : [0]), 0.05);
+  const w = 440, h = 215, pL = 52, pR = 16, pT = 16, pB = 38;
+  const bw = (w - pL - pR) / bins;
+  const sx = (v) => pL + ((v - minM) / (maxM - minM)) * (w - pL - pR);
+  const sy = (d) => h - pB - (d / maxY) * (h - pT - pB);
+
+  const barCol = src === 'cauchy' ? '#f472b6' : '#34d399';
+  const bars = empDen.map((d, i) => {
+    const ry = sy(d);
+    return `<rect x="${(pL + i * bw + 0.8).toFixed(1)}" y="${ry.toFixed(1)}" width="${Math.max(1.8, bw - 1.6).toFixed(1)}" height="${(h - pB - ry).toFixed(1)}" fill="${barCol}" opacity="0.72" rx="1.5"/>`;
+  }).join('');
+
+  let curveSvg = '';
+  if (theoDen.length && n >= 5) {
+    const pathD = curveXs.map((x, i) => `${i === 0 ? 'M' : 'L'}${sx(x).toFixed(1)},${sy(theoDen[i]).toFixed(1)}`).join(' ');
+    curveSvg = `<path d="${pathD}" fill="none" stroke="#fbbf24" stroke-width="2.2"/>`;
+  }
+
+  const dec = (maxM - minM) < 0.5 ? 3 : (maxM - minM) < 3 ? 2 : 1;
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(minM, maxM, 5, dec), linTicks(0, maxY, 4, maxY >= 2 ? 1 : 2), 'Sample Mean (x̄)', 'Density');
+  document.getElementById('cltChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}${bars}${curveSvg}</svg>`;
+
   const empMean = means.reduce((a, b) => a + b, 0) / reps;
   const empSe = Math.sqrt(means.reduce((s, v) => s + (v - empMean) ** 2, 0) / (reps - 1));
-  const w = 440, h = 180, pad = 24, maxC = Math.max(...counts), bw = (w - pad * 2) / bins;
-  const barCol = src === 'cauchy' ? '#f472b6' : '#34d399';
-  const bars = counts.map((c, i) => `<rect x="${(pad + i * bw + 1).toFixed(1)}" y="${(h - pad - (c / (maxC || 1)) * (h - pad * 2)).toFixed(1)}" width="${Math.max(2, bw - 2).toFixed(1)}" height="${((c / (maxC || 1)) * (h - pad * 2)).toFixed(1)}" fill="${barCol}" rx="2"/>`).join('');
-  document.getElementById('cltChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}"><rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="none" stroke="rgba(148,163,184,0.22)"/>${bars}</svg>`;
   document.getElementById('cltMeta').innerHTML = src === 'cauchy'
-    ? `<span><strong>Cauchy Exception (n=${n.toLocaleString()}):</strong> Even at huge n, wide heavy tails NEVER converge to a Normal curve!</span>`
-    : `<span><strong>Mean of x̄:</strong> ${empMean.toFixed(3)}</span><span><strong>SE (n=${n.toLocaleString()}):</strong> ${empSe.toFixed(4)}</span>`;
+    ? `<span><strong>Cauchy Exception (n=${n.toLocaleString()}):</strong> Wide heavy tails NEVER shrink into a Normal bell!</span>`
+    : `<span><strong>Mean of x̄:</strong> ${empMean.toFixed(3)}</span><span><strong>Empirical SE:</strong> ${empSe.toFixed(4)} (Gold curve = N(μ, σ/√n))</span>`;
 }
 
 // --- Chapter IV: Spam Type I/II/Power & A/B ---
@@ -383,16 +453,17 @@ function updatePower() {
   const thr = Number(document.getElementById('thrInput').value), d = Number(document.getElementById('effInput').value), n = Number(document.getElementById('pwrNInput').value);
   document.getElementById('thrVal').textContent = thr.toFixed(2); document.getElementById('effVal').textContent = d.toFixed(2); document.getElementById('pwrNVal').textContent = String(n);
   const ncp = d * Math.sqrt(n / 2), alpha = 1 - normCdf(thr), beta = normCdf(thr - ncp), power = 1 - beta;
-  const w = 440, h = 190, pad = 28, xMin = -3.5, xMax = Math.max(4.5, ncp + 3.5);
-  const sx = (v) => pad + ((v - xMin) / (xMax - xMin)) * (w - pad * 2), sy = (v) => h - pad - (v / 0.42) * (h - pad * 2);
+  const w = 440, h = 215, pL = 50, pR = 16, pT = 20, pB = 38, xMin = -3.5, xMax = Math.max(4.5, ncp + 3.5);
+  const sx = (v) => pL + ((v - xMin) / (xMax - xMin)) * (w - pL - pR), sy = (v) => h - pB - (v / 0.42) * (h - pT - pB);
   const pdf = (x, mu) => Math.exp(-0.5 * (x - mu) ** 2) / 2.506628;
   const xs = Array.from({ length: 120 }, (_, i) => xMin + (i / 119) * (xMax - xMin));
   const p0 = xs.map((x, i) => `${i === 0 ? 'M' : 'L'}${sx(x).toFixed(1)},${sy(pdf(x, 0)).toFixed(1)}`).join(' ');
   const p1 = xs.map((x, i) => `${i === 0 ? 'M' : 'L'}${sx(x).toFixed(1)},${sy(pdf(x, ncp)).toFixed(1)}`).join(' ');
   const aPts = xs.filter((x) => x >= thr), bPts = xs.filter((x) => x <= thr);
-  const aArea = aPts.length ? `M${sx(aPts[0]).toFixed(1)},${h - pad} ` + aPts.map((x) => `L${sx(x).toFixed(1)},${sy(pdf(x, 0)).toFixed(1)}`).join(' ') + ` L${sx(aPts[aPts.length - 1]).toFixed(1)},${h - pad} Z` : '';
-  const bArea = bPts.length ? `M${sx(bPts[0]).toFixed(1)},${h - pad} ` + bPts.map((x) => `L${sx(x).toFixed(1)},${sy(pdf(x, ncp)).toFixed(1)}`).join(' ') + ` L${sx(bPts[bPts.length - 1]).toFixed(1)},${h - pad} Z` : '';
-  document.getElementById('powerChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}"><rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="none" stroke="rgba(148,163,184,0.22)"/>${aArea ? `<path d="${aArea}" fill="rgba(244,114,182,0.45)"/>` : ''}${bArea ? `<path d="${bArea}" fill="rgba(251,191,36,0.35)"/>` : ''}<line x1="${sx(thr).toFixed(1)}" y1="${pad}" x2="${sx(thr).toFixed(1)}" y2="${h - pad}" stroke="#fff" stroke-dasharray="4 3"/><path d="${p0}" fill="none" stroke="#38bdf8" stroke-width="2.4"/><path d="${p1}" fill="none" stroke="#34d399" stroke-width="2.4"/><text x="${sx(0).toFixed(1)}" y="${pad + 14}" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700">H₀: Real Email</text><text x="${sx(ncp).toFixed(1)}" y="${pad + 14}" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="700">Hₐ: Spam</text></svg>`;
+  const aArea = aPts.length ? `M${sx(aPts[0]).toFixed(1)},${h - pB} ` + aPts.map((x) => `L${sx(x).toFixed(1)},${sy(pdf(x, 0)).toFixed(1)}`).join(' ') + ` L${sx(aPts[aPts.length - 1]).toFixed(1)},${h - pB} Z` : '';
+  const bArea = bPts.length ? `M${sx(bPts[0]).toFixed(1)},${h - pB} ` + bPts.map((x) => `L${sx(x).toFixed(1)},${sy(pdf(x, ncp)).toFixed(1)}`).join(' ') + ` L${sx(bPts[bPts.length - 1]).toFixed(1)},${h - pB} Z` : '';
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(xMin, xMax, 5, 1), linTicks(0, 0.42, 4, 2), 'Spam Score Statistic (z)', 'Density');
+  document.getElementById('powerChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}${aArea ? `<path d="${aArea}" fill="rgba(244,114,182,0.45)"/>` : ''}${bArea ? `<path d="${bArea}" fill="rgba(251,191,36,0.35)"/>` : ''}<line x1="${sx(thr).toFixed(1)}" y1="${pT}" x2="${sx(thr).toFixed(1)}" y2="${h - pB}" stroke="#fff" stroke-dasharray="4 3"/><path d="${p0}" fill="none" stroke="#38bdf8" stroke-width="2.4"/><path d="${p1}" fill="none" stroke="#34d399" stroke-width="2.4"/><text x="${sx(0).toFixed(1)}" y="${pT + 12}" text-anchor="middle" fill="#38bdf8" font-size="10" font-weight="700">H₀: Real Email</text><text x="${sx(ncp).toFixed(1)}" y="${pT + 12}" text-anchor="middle" fill="#34d399" font-size="10" font-weight="700">Hₐ: Spam</text></svg>`;
   document.getElementById('powerMeta').innerHTML = `<span><strong>Type I (α · Real flagged):</strong> ${(alpha * 100).toFixed(1)}%</span><span><strong>Type II (β · Spam missed):</strong> ${(beta * 100).toFixed(1)}%</span><span><strong>Power (1−β):</strong> ${(power * 100).toFixed(1)}%</span>`;
 }
 function updateAb() {
@@ -405,23 +476,25 @@ function updateAb() {
     <div class="res-card"><span>Z-Test: z = ${z.toFixed(2)}, p = ${pVal.toFixed(4)}</span><span class="badge ${sig ? 'ok' : 'no'}">${sig ? 'Reject H₀' : 'Fail to Reject'}</span></div>`;
 }
 
-// --- Chapter V: CI Capture (20 Samples), ANOVA (F), Chi-Square, Correlation ---
+// --- Chapter V: CI Capture, ANOVA, Chi-Square & Correlation w/ Full Axes ---
 let ciSeed = 51;
 function updateCi() {
   const z = Number(document.getElementById('ciConf').value), n = Number(document.getElementById('ciNInput').value);
   document.getElementById('ciNVal').textContent = String(n);
   const rng = mulberry32(ciSeed), trueMu = 50, popSig = 12, moe = z * (popSig / Math.sqrt(n));
-  const w = 440, h = 215, pad = 26, sx = (v) => pad + ((v - 32) / 36) * (w - pad * 2);
+  const w = 440, h = 235, pL = 48, pR = 16, pT = 14, pB = 38;
+  const xMin = 32, xMax = 68, sx = (v) => pL + ((v - xMin) / (xMax - xMin)) * (w - pL - pR);
   let hits = 0, lines = '';
   for (let i = 0; i < 20; i++) {
     const xb = trueMu + (popSig / Math.sqrt(n)) * randNorm(rng);
     const lo = xb - moe, hi = xb + moe, ok = lo <= trueMu && hi >= trueMu;
     if (ok) hits++;
-    const y = 18 + i * 9;
-    const col = ok ? '#34d399' : '#f472b6';
-    lines += `<line x1="${sx(lo).toFixed(1)}" y1="${y}" x2="${sx(hi).toFixed(1)}" y2="${y}" stroke="${col}" stroke-width="3"/><circle cx="${sx(xb).toFixed(1)}" cy="${y}" r="2.6" fill="#fff"/>`;
+    const y = pT + 6 + (i / 19) * (h - pT - pB - 12), col = ok ? '#34d399' : '#f472b6';
+    lines += `<line x1="${sx(lo).toFixed(1)}" y1="${y.toFixed(1)}" x2="${sx(hi).toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col}" stroke-width="2.8"/><circle cx="${sx(xb).toFixed(1)}" cy="${y.toFixed(1)}" r="2.4" fill="#fff"/>`;
   }
-  document.getElementById('ciChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}"><line x1="${sx(trueMu)}" y1="8" x2="${sx(trueMu)}" y2="${h - 14}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>${lines}<text x="${sx(trueMu)}" y="${h - 3}" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700">True μ = 50</text></svg>`;
+  const yTicks = [{ frac: 0, label: '20' }, { frac: 0.5, label: '10' }, { frac: 1, label: '1' }];
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(xMin, xMax, 5, 0), yTicks, 'Estimated Mean Interval (True μ = 50)', 'Sample #');
+  document.getElementById('ciChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}<line x1="${sx(trueMu)}" y1="${pT}" x2="${sx(trueMu)}" y2="${h - pB}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>${lines}</svg>`;
   document.getElementById('ciMeta').innerHTML = `<span><strong>Captured True μ:</strong> ${hits}/20 (${((hits / 20) * 100).toFixed(0)}%)</span><span><strong>Half-Width MoE:</strong> ±${moe.toFixed(2)}</span>`;
 }
 
@@ -430,15 +503,18 @@ function updateAnova() {
   document.getElementById('anAVal').textContent = String(mA); document.getElementById('anBVal').textContent = String(mB); document.getElementById('anCVal').textContent = String(mC); document.getElementById('anSVal').textContent = s.toFixed(1);
   const grand = (mA + mB + mC) / 3, ng = 12;
   const ssb = ng * ((mA - grand) ** 2 + (mB - grand) ** 2 + (mC - grand) ** 2), msb = ssb / 2, msw = s * s;
-  const fStat = msb / msw;
-  const sig = fStat > 3.29; // F_crit(2, 33) ~ 3.29 at alpha=0.05
-  const rng = mulberry32(73), w = 440, h = 165, pad = 34, sx = (v) => pad + ((v - 20) / 70) * (w - pad * 2);
-  const groups = [{ lbl: 'A', m: mA, col: '#38bdf8', y: 40 }, { lbl: 'B', m: mB, col: '#34d399', y: 85 }, { lbl: 'C', m: mC, col: '#fbbf24', y: 130 }];
+  const fStat = msb / msw, sig = fStat > 3.29;
+  const rng = mulberry32(73), w = 440, h = 195, pL = 52, pR = 16, pT = 14, pB = 38;
+  const xMin = 20, xMax = 90, sx = (v) => pL + ((v - xMin) / (xMax - xMin)) * (w - pL - pR);
+  const groups = [{ m: mA, col: '#38bdf8', frac: 0.78 }, { m: mB, col: '#34d399', frac: 0.5 }, { m: mC, col: '#fbbf24', frac: 0.22 }];
   const gSvg = groups.map((g) => {
-    let pts = ''; for (let i = 0; i < ng; i++) pts += `<circle cx="${sx(g.m + s * randNorm(rng)).toFixed(1)}" cy="${g.y + (rng() - 0.5) * 14}" r="3.6" fill="${g.col}" opacity="0.82"/>`;
-    return `<text x="12" y="${g.y + 4}" fill="${g.col}" font-size="12" font-weight="800">${g.lbl}</text><line x1="${sx(g.m)}" y1="${g.y - 12}" x2="${sx(g.m)}" y2="${g.y + 12}" stroke="#fff" stroke-width="2.5"/>${pts}`;
+    const yy = h - pB - g.frac * (h - pT - pB);
+    let pts = ''; for (let i = 0; i < ng; i++) pts += `<circle cx="${sx(g.m + s * randNorm(rng)).toFixed(1)}" cy="${(yy + (rng() - 0.5) * 12).toFixed(1)}" r="3.4" fill="${g.col}" opacity="0.82"/>`;
+    return `<line x1="${sx(g.m)}" y1="${yy - 11}" x2="${sx(g.m)}" y2="${yy + 11}" stroke="#fff" stroke-width="2.4"/>${pts}`;
   }).join('');
-  document.getElementById('anovaChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}"><rect x="${pad}" y="12" width="${w - pad * 2}" height="${h - 24}" fill="none" stroke="rgba(148,163,184,0.2)"/>${gSvg}</svg>`;
+  const yTicks = [{ frac: 0.22, label: 'Grp C' }, { frac: 0.5, label: 'Grp B' }, { frac: 0.78, label: 'Grp A' }];
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(xMin, xMax, 5, 0), yTicks, 'Observed Metric Value', 'Group');
+  document.getElementById('anovaChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}${gSvg}</svg>`;
   document.getElementById('anovaMeta').innerHTML = `<span><strong>F-statistic (MSB / MSW):</strong> ${fStat.toFixed(2)}</span><span class="badge ${sig ? 'ok' : 'no'}">${sig ? 'Significant Difference (p < 0.05)' : 'Means Indistinguishable from Noise'}</span>`;
 }
 
@@ -449,12 +525,15 @@ function updateChi() {
   const eTS = totS / 2, eCS = totS / 2, eTF = totF / 2, eCF = totF / 2;
   const chi2 = ((tS - eTS) ** 2) / eTS + ((cS - eCS) ** 2) / eCS + ((tF - eTF) ** 2) / eTF + ((cF - eCF) ** 2) / eCF;
   const sig = chi2 > 3.841;
-  const w = 440, h = 140, pad = 28;
-  const bar = (x, val, col, lbl) => {
-    const bh = (val / 100) * (h - pad * 2);
-    return `<rect x="${x}" y="${h - pad - bh}" width="54" height="${bh}" rx="4" fill="${col}"/><text x="${x + 27}" y="${h - 10}" text-anchor="middle" fill="#94a3b8" font-size="11">${lbl}: ${val}</text>`;
+  const w = 440, h = 185, pL = 48, pR = 16, pT = 16, pB = 38;
+  const sy = (v) => h - pB - (v / 100) * (h - pT - pB);
+  const bar = (x, val, col) => {
+    const ry = sy(val);
+    return `<rect x="${x}" y="${ry.toFixed(1)}" width="52" height="${(h - pB - ry).toFixed(1)}" rx="4" fill="${col}"/>`;
   };
-  document.getElementById('chiChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${bar(45, tS, '#34d399', 'Trt Pass')}${bar(115, Math.round(eTS), 'rgba(148,163,184,0.35)', 'Expected')}${bar(245, cS, '#38bdf8', 'Ctrl Pass')}${bar(315, Math.round(eCS), 'rgba(148,163,184,0.35)', 'Expected')}</svg>`;
+  const xTicks = [{ frac: 0.14, label: `Trt (${tS})` }, { frac: 0.34, label: `Exp (${Math.round(eTS)})` }, { frac: 0.64, label: `Ctrl (${cS})` }, { frac: 0.84, label: `Exp (${Math.round(eCS)})` }];
+  const axes = buildAxes(w, h, pL, pR, pT, pB, xTicks, linTicks(0, 100, 5, 0), 'Observed vs Expected Groups (n = 100 each)', 'Success Count');
+  document.getElementById('chiChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}${bar(76, tS, '#34d399')}${bar(150, eTS, 'rgba(148,163,184,0.35)')}${bar(264, cS, '#38bdf8')}${bar(338, eCS, 'rgba(148,163,184,0.35)')}</svg>`;
   document.getElementById('chiMeta').innerHTML = `<span><strong>χ² (df=1):</strong> ${chi2.toFixed(2)} (crit = 3.84)</span><span class="badge ${sig ? 'ok' : 'no'}">${sig ? 'Dependent / Significant (p < 0.05)' : 'Independent (Not Sig)'}</span>`;
 }
 
@@ -463,47 +542,39 @@ function updateCorr() {
   document.getElementById('corrRVal').textContent = (targetR >= 0 ? '+' : '') + targetR.toFixed(2);
   const rng = mulberry32(21), pts = [];
   for (let i = 0; i < 24; i++) {
-    const x = 1.5 + (i / 23) * 6.5;
-    const z = randNorm(rng);
+    const x = 1.5 + (i / 23) * 6.5, z = randNorm(rng);
     const y = 5 + targetR * ((x - 4.75) / 1.9) * 1.8 + Math.sqrt(Math.max(0.02, 1 - targetR * targetR)) * z * 1.4;
     pts.push([x, Math.max(0.8, Math.min(9.2, y)), false]);
   }
   if (addOut) pts.push([9.5, 1.5, true]);
   const n = pts.length, mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
-  const sxx = pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0), syy = pts.reduce((s, p) => s + (p[1] - my) ** 2, 0);
-  const sxy = pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0);
+  const sxx = pts.reduce((s, p) => s + (p[0] - mx) ** 2, 0), syy = pts.reduce((s, p) => s + (p[1] - my) ** 2, 0), sxy = pts.reduce((s, p) => s + (p[0] - mx) * (p[1] - my), 0);
   const rObs = sxy / Math.sqrt(sxx * syy || 1), b1 = sxy / (sxx || 1), b0 = my - b1 * mx;
 
-  const w = 440, h = 165, pad = 26, sx = (x) => pad + (x / 10) * (w - pad * 2), sy = (y) => h - pad - (y / 10) * (h - pad * 2);
+  const w = 440, h = 195, pL = 48, pR = 16, pT = 16, pB = 38;
+  const sx = (x) => pL + (x / 10) * (w - pL - pR), sy = (y) => h - pB - (y / 10) * (h - pT - pB);
   const dots = pts.map(([x, y, out]) => `<circle cx="${sx(x).toFixed(1)}" cy="${sy(y).toFixed(1)}" r="${out ? 6 : 4}" fill="${out ? '#f472b6' : '#38bdf8'}"/>`).join('');
-  document.getElementById('corrChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}"><rect x="${pad}" y="${pad}" width="${w - pad * 2}" height="${h - pad * 2}" fill="none" stroke="rgba(148,163,184,0.22)"/><line x1="${sx(0.8)}" y1="${sy(b0 + b1 * 0.8)}" x2="${sx(9.6)}" y2="${sy(b0 + b1 * 9.6)}" stroke="#34d399" stroke-width="2.4"/>${dots}</svg>`;
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(0, 10, 5, 1), linTicks(0, 10, 5, 1), 'Predictor Variable (X)', 'Response (Y)');
+  document.getElementById('corrChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}<line x1="${sx(0.8)}" y1="${sy(b0 + b1 * 0.8)}" x2="${sx(9.6)}" y2="${sy(b0 + b1 * 9.6)}" stroke="#34d399" stroke-width="2.4"/>${dots}</svg>`;
   document.getElementById('corrMeta').innerHTML = `<span><strong>Sample Pearson r:</strong> ${rObs.toFixed(3)}</span><span><strong>R² (Explained Var):</strong> ${(rObs * rObs * 100).toFixed(1)}%</span>`;
 }
 
-// Listeners
-['pAInput', 'pBInput', 'mutExclChk', 'byPriorInput', 'bySensInput', 'byFprInput', 'cntNInput', 'cntRInput'].forEach((id) => {
-  document.getElementById(id).addEventListener('input', updateProbLab);
-});
+['pAInput', 'pBInput', 'mutExclChk', 'byPriorInput', 'bySensInput', 'byFprInput', 'cntNInput', 'cntRInput'].forEach((id) => document.getElementById(id).addEventListener('input', updateProbLab));
 document.getElementById('trueMeanInput').addEventListener('input', updateSampling);
 document.getElementById('sampNInput').addEventListener('input', updateSampling);
 document.getElementById('btnResample').addEventListener('click', () => { sampSeed += 7; updateSampling(); });
 document.getElementById('simpInput').addEventListener('input', updateSimpson);
-
-['edaNInput', 'edaShape', 'outlierInput', 'kdeBwInput', 'showSdLimits', 'showMadLimits'].forEach((id) => {
-  document.getElementById(id).addEventListener('input', updateChapter2);
-});
+['edaNInput', 'edaShape', 'outlierInput', 'kdeBwInput', 'showSdLimits', 'showMadLimits'].forEach((id) => document.getElementById(id).addEventListener('input', updateChapter2));
 document.getElementById('btnEdaRegen').addEventListener('click', () => { edaSeed += 11; updateChapter2(); });
-
 document.getElementById('distSelect').addEventListener('change', renderDistControls);
 document.getElementById('llnPInput').addEventListener('input', updateLln);
 document.getElementById('llnNInput').addEventListener('input', updateLln);
 document.getElementById('btnLlnRerun').addEventListener('click', () => { llnSeed += 13; updateLln(); });
 document.getElementById('cltSource').addEventListener('change', updateClt);
 document.getElementById('cltNInput').addEventListener('input', updateClt);
-
+document.getElementById('cltLockAxis').addEventListener('change', updateClt);
 ['thrInput', 'effInput', 'pwrNInput'].forEach((id) => document.getElementById(id).addEventListener('input', updatePower));
 ['abAInput', 'abBInput'].forEach((id) => document.getElementById(id).addEventListener('input', updateAb));
-
 document.getElementById('ciConf').addEventListener('change', updateCi);
 document.getElementById('ciNInput').addEventListener('input', updateCi);
 document.getElementById('btnCiRedraw').addEventListener('click', () => { ciSeed += 19; updateCi(); });
