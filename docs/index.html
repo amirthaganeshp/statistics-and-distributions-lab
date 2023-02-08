@@ -204,8 +204,8 @@
         <div class="row-between" style="margin-bottom:6px;">
           <h3>Dynamic Histogram + Gaussian KDE with Control Limits</h3>
           <div style="display:flex;gap:12px;font-size:12px;flex-wrap:wrap;">
-            <label><input id="showSdLimits" type="checkbox" checked> Mean ± 1σ / 2σ (SD Limits)</label>
-            <label><input id="showMadLimits" type="checkbox" checked> Median ± 1·MAD / 2·MAD (Robust Limits)</label>
+            <label><input id="showSdLimits" type="checkbox" checked> Mean ± 1σ / 2σ / 3σ (SD Limits)</label>
+            <label><input id="showMadLimits" type="checkbox" checked> Median ± 1·MAD / 2·MAD / 3·MAD (Robust Limits)</label>
           </div>
         </div>
         <div id="kdeChart" class="chart-wrap"></div>
@@ -327,6 +327,26 @@
           <div id="abResult" class="result-stack"></div>
         </div>
       </div>
+
+      <div class="sub-box" style="margin-top:14px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <h3>What is a <code>p</code>-Value? Changing <code>α</code> vs Observed Test Statistic (<code>z_obs</code>)</h3>
+          <span class="muted">A <strong>p-value</strong> = probability under <code>H₀</code> of seeing a result at least as extreme as <code>z_obs</code>. Reject <code>H₀</code> when <code>p &lt; α</code>!</span>
+        </div>
+        <div class="controls-grid" style="margin-bottom:8px;">
+          <label class="ctrl-box"><span class="ctrl-top"><span>Observed Statistic (z_obs)</span><strong id="pvalZVal">2.15</strong></span><input id="pvalZ" type="range" min="-3.8" max="3.8" step="0.05" value="2.15"></label>
+          <label class="ctrl-box"><span class="ctrl-top"><span>Significance Level (α)</span><strong id="pvalAlphaVal">0.050</strong></span><input id="pvalAlpha" type="range" min="0.005" max="0.15" step="0.005" value="0.05"></label>
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Tail Type</span></span>
+            <select id="pvalTail">
+              <option value="two" selected>Two-Tailed (|Z| ≥ |z_obs|)</option>
+              <option value="right">Right-Tailed (Z ≥ z_obs)</option>
+            </select>
+          </label>
+        </div>
+        <div id="pvalChart" class="chart-wrap"></div>
+        <div id="pvalMeta" class="meta-bar"></div>
+      </div>
     </section>
 
     <!-- Chapter V: Inference & Group Comparison -->
@@ -407,6 +427,8 @@
         <a class="f-card" href="https://github.com/amirthaganeshp/statistics-and-distributions-lab/tree/main/03_probability_distributions_and_clt" target="_blank" rel="noopener"><div class="f-name">03 Distributions &amp; CLT ↗</div><code>03_probability_distributions_and_clt/</code></a>
         <a class="f-card" href="https://github.com/amirthaganeshp/statistics-and-distributions-lab/tree/main/04_statistical_inference_tests" target="_blank" rel="noopener"><div class="f-name">04 Inference, Chi² &amp; ANOVA ↗</div><code>04_statistical_inference_tests/</code></a>
         <a class="f-card" href="https://github.com/amirthaganeshp/statistics-and-distributions-lab/tree/main/05_bivariate_correlation_and_regression" target="_blank" rel="noopener"><div class="f-name">05 Correlation &amp; Modeling ↗</div><code>05_bivariate_correlation_and_regression/</code></a>
+        <a class="f-card" href="https://github.com/amirthaganeshp/statistics-and-distributions-lab/tree/main/06_stochastic_processes" target="_blank" rel="noopener"><div class="f-name">06 Stochastic Processes ↗</div><code>06_stochastic_processes/</code></a>
+        <a class="f-card" href="https://github.com/amirthaganeshp/statistics-and-distributions-lab/tree/main/07_machine_learning_taxonomy" target="_blank" rel="noopener"><div class="f-name">07 ML Taxonomy &amp; Methods ↗</div><code>07_machine_learning_taxonomy/</code></a>
       </div>
     </section>
   </main>

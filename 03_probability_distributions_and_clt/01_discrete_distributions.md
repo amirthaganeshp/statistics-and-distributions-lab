@@ -4,13 +4,22 @@ Discrete distributions model countable integer outcomes (`0, 1, 2, ...`). In `sc
 
 ---
 
-## 1. Quick Decision Map
+## 1. Decision Flowchart & Why Each Distribution Matters
 
-- Single Yes/No trial → **Bernoulli(`p`)**
-- Total successes out of `n` fixed independent trials → **Binomial(`n, p`)**
-- Trial number of the *first* success → **Geometric(`p`)**
-- Event counts arriving at constant average rate `λ` per interval → **Poisson(`λ`)**
-- Successes in `N` draws **without replacement** from a finite lot of size `M` → **Hypergeometric(`M, K, N`)**
+```mermaid
+flowchart TD
+    Q["Discrete Integer Count Question"]
+    One["1 Trial (0/1)?"] -->|Yes| B1["Bernoulli(p): Click or Bounce"]
+    Fixed["Fixed n Independent Trials?"] -->|Yes| B2["Binomial(n, p): Defects in QA Batch"]
+    First["Trials Until 1st Success?"] -->|Yes| G1["Geometric(p): API Retries"]
+    Rate["Events in Time/Space at Rate λ?"] -->|Yes| P1["Poisson(λ): Support Tickets/hr"]
+    NoRep["Draws WITHOUT Replacement from Finite Lot M?"] -->|Yes| H1["Hypergeometric(M, K, N): Audit Sample"]
+    Q --> One
+    Q --> Fixed
+    Q --> First
+    Q --> Rate
+    Q --> NoRep
+```
 
 ---
 

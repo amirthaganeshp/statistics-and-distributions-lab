@@ -10,11 +10,23 @@ Probability quantifies uncertainty on a scale from `0` (impossible) to `1` (cert
   - Single die roll: `Ω = {1, 2, 3, 4, 5, 6}`
   - Two coin tosses: `Ω = {HH, HT, TH, TT}`
 - **Event (`A`):** Any subset `A ⊆ Ω` (e.g., rolling an even number `A = {2, 4, 6}`).
-- **Three Kolmogorov Axioms:**
+- **Three Kolmogorov Axioms (What It Means & Why We Need Them):** All probability rules rest on three guarantees so risk scores never go negative or exceed 100%:
   1. **Non-negativity:** $P(A) \ge 0$ for every event $A$.
   2. **Normalization:** $P(\Omega) = 1$.
-  3. **Countable Additivity:** For mutually exclusive (disjoint) events $A_1, A_2, \dots$,
-     $$P(A_1 \cup A_2 \cup \dots) = \sum_{i} P(A_i)$$
+  3. **Countable Additivity (Disjoint Events):**
+
+$$P(A_1 \cup A_2 \cup \dots) = \sum_{i} P(A_i)$$
+
+```text
+Venn Diagram (General Union P(A or B) = P(A) + P(B) - P(A and B)):
+   +---------------------------- Sample Space Ω = 1.00 ------+
+   |    .-------.     .-------.                                |
+   |   /    A    \   /    B    \                               |
+   |  |        ( A ∩ B )        |  <-- Overlap counted twice   |
+   |   \         /   \         /       if you forget to        |
+   |    '-------'     '-------'        subtract P(A ∩ B)!      |
+   +-----------------------------------------------------------+
+```
 
 ---
 

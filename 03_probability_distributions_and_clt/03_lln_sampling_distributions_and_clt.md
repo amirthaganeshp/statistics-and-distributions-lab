@@ -23,6 +23,17 @@ $$\bar{X}_n \;\dot{\sim}\; \mathcal{N}\!\left(\mu,\; \frac{\sigma^2}{n}\right), 
   - `Exponential` (skewed): needs `n ≈ 30–50` to lose skewness.
   - `Poisson / Binomial` (sparse/discrete): larger `n` cleans out gaps & skew smoothly (`n = 100..10,000`).
 
+- **Variance shrinks cleanly ($\propto 1/n$):**
+
+```text
+  n = 1 (Exponential Skew)       n = 30 (CLT Bell)            n = 10,000 (Sharp Needle)
+  |####                          |       .***.                  |           ||
+  |#######                       |     .*******.                |           ||
+  |###########                   |   .***********.              |           ||
+  +--------------------->        +--------------------->        +--------------------->
+       0   1   2   3                  0   1   2   3                  0   1   2   3
+```
+
 ---
 
 ## 3. When CLT FAILS: The Cauchy(`x₀, γ`) Exception

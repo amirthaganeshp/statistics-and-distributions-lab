@@ -18,7 +18,16 @@ Quantifying association cleanly prevents mistaking curves or single leverage out
 
 Minimizing $\text{RSS} = \sum (y_i - \hat{y}_i)^2$ gives slope $\hat{\beta}_1 = r \frac{s_y}{s_x}$ and intercept $\hat{\beta}_0 = \bar{y} - \hat{\beta}_1\bar{x}$.
 - **$R^2$:** Fraction of variance explained ($1 - \text{RSS}/\text{TSS}$). Notice: **Adjusted $R^2$** penalizes useless extra predictors!
-- **Anscombe's Quartet Lesson:** Four datasets with **identical** `mean(x)`, `mean(y)`, `r = 0.816`, and OLS line `y = 3 + 0.5x` look completely different when plotted (linear vs curved vs vertical outlier vs leverage point)! Always plot residuals $e_i = y_i - \hat{y}_i$.
+- **Anscombe's Quartet Visual Lesson (`Always Plot Residuals!`):**
+
+```text
+  Dataset 1 (Clean Linear)        Dataset 2 (Curved!)             Dataset 3/4 (1 Leverage Outlier!)
+    |        .*                     |      . * .                    |                    *  <-- pulls line!
+    |     .*                        |   .         .                 |    . . * . . .
+    |  .*                           | .             .               |  .
+    +------------->                 +------------->                 +--------------------->
+  All share EXACT same mean, SD, r = +0.816 & OLS slope 0.500!
+```
 - **Multicollinearity (`VIF`):** If two predictors correlate near `r = 0.99`, OLS coefficients swing wildly with tiny noise changes (`VIF > 5–10` flags multicollinearity).
 
 ---

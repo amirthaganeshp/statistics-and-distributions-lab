@@ -7,8 +7,18 @@ Combinatorics counts how many ways discrete events can occur so exact classical 
 ## 1. Fundamental Counting Principle & Factorials
 
 - **Multiplication Rule:** If step 1 has $n_1$ choices and step 2 has $n_2$ choices, together there are $n_1 \times n_2$ ordered pairs.
-- **Factorial (`n!`):** Ways to arrange `n` distinct items in sequence:
-  $$n! = n \times (n - 1) \times \dots \times 1, \quad 0! = 1$$
+- **Factorial (`n!`):** Ways to arrange `n` distinct items in sequence (how many ordered permutations exist):
+
+$$n! = n \times (n - 1) \times \dots \times 1, \quad 0! = 1$$
+
+### Why We Need Counting & How It Helps
+Whenever events have equally likely outcomes (lottery odds, A/B hashing buckets, sampling batches without replacement, DNA motifs), probability collapses to **Favorable Ways ÷ Total Ways** — preventing off-by-100x errors from mixing ordered sequences (`P(n,r)`) with unordered subsets (`C(n,r)`):
+
+```text
+3 Items {A, B, C}, Choose r = 2:
+  Ordered Permutations P(3,2) = 6:   AB, BA, AC, CA, BC, CB  (Order Matters!)
+  Unordered Combinations C(3,2) = 3: {A,B}, {A,C}, {B,C}     (Divide by 2! duplicates)
+```
 
 ---
 

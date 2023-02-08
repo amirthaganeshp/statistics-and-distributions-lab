@@ -221,7 +221,8 @@ function updateChapter2() {
   ];
   document.getElementById('formulaGrid').innerHTML = cards.map((c) => `<div class="f-card"><div class="f-name">${c.name}</div><div class="f-val">${c.val}</div><code>${c.formula}</code></div>`).join('');
 
-  const kMin = Math.min(sorted[0], mean - 2.3 * sd) - 2, kMax = Math.max(sorted[n - 1], mean + 2.3 * sd) + 2;
+  const kMin = Math.min(sorted[0], mean - 3.2 * sd, median - 3.2 * madMed) - 2;
+  const kMax = Math.max(sorted[n - 1], mean + 3.2 * sd, median + 3.2 * madMed) + 2;
   const pts = 110, xs = Array.from({ length: pts }, (_, i) => kMin + (i / (pts - 1)) * (kMax - kMin));
   const kdeVals = xs.map((x) => {
     let s = 0; for (let i = 0; i < n; i++) { const u = (x - sorted[i]) / bw; s += Math.exp(-0.5 * u * u) / 2.506628; }
@@ -245,13 +246,13 @@ function updateChapter2() {
     ? `<line x1="${sx(val).toFixed(1)}" y1="${pT}" x2="${sx(val).toFixed(1)}" y2="${kh - pB}" stroke="${col}" stroke-width="2" ${dash ? `stroke-dasharray="${dash}"` : ''}/><text x="${sx(val).toFixed(1)}" y="${pT - 6 + yOff}" text-anchor="middle" fill="${col}" font-size="9.5" font-weight="700">${lbl}</text>` : '';
 
   let ctrlSvg = vLine(mean, '#f472b6', '', 'Mean', 0) + vLine(median, '#fbbf24', '', 'Median', 11);
-  if (showSd) ctrlSvg += vLine(mean - sd, '#f472b6', '4 3', '−1σ', 0) + vLine(mean + sd, '#f472b6', '4 3', '+1σ', 0) + vLine(mean - 2 * sd, '#f472b6', '2 3', '−2σ', 0) + vLine(mean + 2 * sd, '#f472b6', '2 3', '+2σ', 0);
-  if (showMad) ctrlSvg += vLine(median - madMed, '#34d399', '5 3', '−1·MAD', 11) + vLine(median + madMed, '#34d399', '5 3', '+1·MAD', 11) + vLine(median - 2 * madMed, '#34d399', '2 3', '−2·MAD', 11) + vLine(median + 2 * madMed, '#34d399', '2 3', '+2·MAD', 11);
+  if (showSd) ctrlSvg += vLine(mean - sd, '#f472b6', '4 3', '−1σ', 0) + vLine(mean + sd, '#f472b6', '4 3', '+1σ', 0) + vLine(mean - 2 * sd, '#f472b6', '2 3', '−2σ', 0) + vLine(mean + 2 * sd, '#f472b6', '2 3', '+2σ', 0) + vLine(mean - 3 * sd, '#f472b6', '1 3', '−3σ', 0) + vLine(mean + 3 * sd, '#f472b6', '1 3', '+3σ', 0);
+  if (showMad) ctrlSvg += vLine(median - madMed, '#34d399', '5 3', '−1·MAD', 11) + vLine(median + madMed, '#34d399', '5 3', '+1·MAD', 11) + vLine(median - 2 * madMed, '#34d399', '2 3', '−2·MAD', 11) + vLine(median + 2 * madMed, '#34d399', '2 3', '+2·MAD', 11) + vLine(median - 3 * madMed, '#34d399', '1 3', '−3·MAD', 11) + vLine(median + 3 * madMed, '#34d399', '1 3', '+3·MAD', 11);
 
   const kdPath = xs.map((x, i) => `${i === 0 ? 'M' : 'L'}${sx(x).toFixed(1)},${sy(kdeVals[i]).toFixed(1)}`).join(' ');
   const axes = buildAxes(kw, kh, pL, pR, pT, pB, linTicks(kMin, kMax, 6, 1), linTicks(0, maxD, 4, 3), 'Observed Value (x)', 'Density f̂(x)');
   document.getElementById('kdeChart').innerHTML = `<svg viewBox="0 0 ${kw} ${kh}">${axes}${rects}<path d="${kdPath}" fill="none" stroke="#38bdf8" stroke-width="2.6"/>${ctrlSvg}</svg>`;
-  document.getElementById('kdeLegend').innerHTML = `<span style="color:#f472b6">Pink: Mean (${mean.toFixed(1)}) &amp; ±1σ/±2σ ([${(mean - 2 * sd).toFixed(1)}, ${(mean + 2 * sd).toFixed(1)}])</span><span style="color:#34d399">Green: Median (${median.toFixed(1)}) &amp; ±1/2 MAD ([${(median - 2 * madMed).toFixed(1)}, ${(median + 2 * madMed).toFixed(1)}])</span>`;
+  document.getElementById('kdeLegend').innerHTML = `<span style="color:#f472b6">Pink: Mean (${mean.toFixed(1)}) · ±3σ = [${(mean - 3 * sd).toFixed(1)}, ${(mean + 3 * sd).toFixed(1)}]</span><span style="color:#34d399">Green: Median (${median.toFixed(1)}) · ±3·MAD = [${(median - 3 * madMed).toFixed(1)}, ${(median + 3 * madMed).toFixed(1)}]</span>`;
 }
 
 // --- Chapter III: 14 Distributions + Axes + LLN + Exact Smooth CLT (n up to 10,000) ---
@@ -476,6 +477,42 @@ function updateAb() {
     <div class="res-card"><span>Z-Test: z = ${z.toFixed(2)}, p = ${pVal.toFixed(4)}</span><span class="badge ${sig ? 'ok' : 'no'}">${sig ? 'Reject H₀' : 'Fail to Reject'}</span></div>`;
 }
 
+// Interactive p-Value vs Alpha Significance Explorer
+function invNorm(p) {
+  // Bisection on normCdf over [0, 5] for upper tail quantile
+  let lo = 0, hi = 5;
+  for (let i = 0; i < 30; i++) { const m = 0.5 * (lo + hi); if (normCdf(m) < 1 - p) lo = m; else hi = m; }
+  return 0.5 * (lo + hi);
+}
+function updatePval() {
+  const zObs = Number(document.getElementById('pvalZ').value);
+  const alpha = Number(document.getElementById('pvalAlpha').value);
+  const tail = document.getElementById('pvalTail').value;
+  document.getElementById('pvalZVal').textContent = (zObs >= 0 ? '+' : '') + zObs.toFixed(2);
+  document.getElementById('pvalAlphaVal').textContent = alpha.toFixed(3);
+
+  const zCrit = invNorm(tail === 'two' ? alpha / 2 : alpha);
+  const pVal = tail === 'two' ? 2 * (1 - normCdf(Math.abs(zObs))) : (1 - normCdf(zObs));
+  const sig = pVal < alpha;
+
+  const w = 960, h = 215, pL = 54, pR = 20, pT = 20, pB = 38, xMin = -4.2, xMax = 4.2;
+  const sx = (v) => pL + ((v - xMin) / (xMax - xMin)) * (w - pL - pR), sy = (d) => h - pB - (d / 0.42) * (h - pT - pB);
+  const pdf = (x) => Math.exp(-0.5 * x * x) / 2.506628;
+  const xs = Array.from({ length: 160 }, (_, i) => xMin + (i / 159) * (xMax - xMin));
+  const shade = (pts, col) => pts.length < 2 ? '' : `<path d="M${sx(pts[0]).toFixed(1)},${h - pB} ${pts.map((x) => `L${sx(x).toFixed(1)},${sy(pdf(x)).toFixed(1)}`).join(' ')} L${sx(pts[pts.length - 1]).toFixed(1)},${h - pB} Z" fill="${col}"/>`;
+
+  const alphaRight = shade(xs.filter((x) => x >= zCrit), 'rgba(251,191,36,0.32)');
+  const alphaLeft = tail === 'two' ? shade(xs.filter((x) => x <= -zCrit), 'rgba(251,191,36,0.32)') : '';
+  const absZ = Math.abs(zObs);
+  const pRight = shade(xs.filter((x) => x >= (tail === 'two' ? absZ : zObs)), 'rgba(244,114,182,0.52)');
+  const pLeft = tail === 'two' ? shade(xs.filter((x) => x <= -absZ), 'rgba(244,114,182,0.52)') : '';
+  const curve = xs.map((x, i) => `${i === 0 ? 'M' : 'L'}${sx(x).toFixed(1)},${sy(pdf(x)).toFixed(1)}`).join(' ');
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(xMin, xMax, 9, 1), linTicks(0, 0.42, 4, 2), 'Null Distribution Z ~ N(0, 1)', 'Density');
+
+  document.getElementById('pvalChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}${alphaRight}${alphaLeft}${pRight}${pLeft}<path d="${curve}" fill="none" stroke="#38bdf8" stroke-width="2.5"/><line x1="${sx(zCrit)}" y1="${pT}" x2="${sx(zCrit)}" y2="${h - pB}" stroke="#fbbf24" stroke-dasharray="4 3" stroke-width="1.8"/>${tail === 'two' ? `<line x1="${sx(-zCrit)}" y1="${pT}" x2="${sx(-zCrit)}" y2="${h - pB}" stroke="#fbbf24" stroke-dasharray="4 3" stroke-width="1.8"/>` : ''}<line x1="${sx(zObs)}" y1="${pT}" x2="${sx(zObs)}" y2="${h - pB}" stroke="#f472b6" stroke-width="2.6"/><text x="${sx(zObs)}" y="${pT + 12}" text-anchor="middle" fill="#f472b6" font-size="11" font-weight="800">z_obs = ${zObs.toFixed(2)}</text></svg>`;
+  document.getElementById('pvalMeta').innerHTML = `<span><strong>Amber Zone (α):</strong> ${alpha.toFixed(3)} (z_crit = ${tail === 'two' ? '±' : ''}${zCrit.toFixed(2)})</span><span><strong>Pink Tail Area (p-value):</strong> ${pVal.toFixed(4)}</span><span class="badge ${sig ? 'ok' : 'no'}">${sig ? `p < α → Reject H₀ (Significant!)` : `p ≥ α → Fail to Reject H₀`}</span>`;
+}
+
 // --- Chapter V: CI Capture, ANOVA, Chi-Square & Correlation w/ Full Axes ---
 let ciSeed = 51;
 function updateCi() {
@@ -575,6 +612,7 @@ document.getElementById('cltNInput').addEventListener('input', updateClt);
 document.getElementById('cltLockAxis').addEventListener('change', updateClt);
 ['thrInput', 'effInput', 'pwrNInput'].forEach((id) => document.getElementById(id).addEventListener('input', updatePower));
 ['abAInput', 'abBInput'].forEach((id) => document.getElementById(id).addEventListener('input', updateAb));
+['pvalZ', 'pvalAlpha', 'pvalTail'].forEach((id) => document.getElementById(id).addEventListener('input', updatePval));
 document.getElementById('ciConf').addEventListener('change', updateCi);
 document.getElementById('ciNInput').addEventListener('input', updateCi);
 document.getElementById('btnCiRedraw').addEventListener('click', () => { ciSeed += 19; updateCi(); });
@@ -591,6 +629,7 @@ updateLln();
 updateClt();
 updatePower();
 updateAb();
+updatePval();
 updateCi();
 updateAnova();
 updateChi();

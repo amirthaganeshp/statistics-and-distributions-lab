@@ -36,7 +36,16 @@ $$P(H \mid E) = \frac{P(E \mid H) \, P(H)}{P(E)} = \frac{P(E \mid H) \, P(H)}{P(
 - **Evidence `P(E)`:** Normalizing probability of observing `E` across both `H` and `¬H`.
 - **Posterior `P(H | E)`:** Updated belief after observing `E`.
 
-### Why Rare Events Cause False-Positive Surprises (Base-Rate Neglect)
+```mermaid
+flowchart LR
+    Prior["Prior Belief P(H)"] --> L["New Evidence Likelihood P(+ | H)"]
+    FP["False Alarm Rate P(+ | not H)"] --> Norm["Total Evidence P(+)"]
+    Prior --> Norm
+    L --> Norm
+    Norm --> Post["Posterior Probability P(H | +)"]
+```
+
+### Why We Need It & How It Helps (Base-Rate Neglect)
 Even with a **99% accurate medical test** (`Sensitivity = 0.99`, `False Positive Rate = 0.01`), if a disease affects only **0.1%** (`1 in 1,000`) of people:
 - Out of 1,000 people: `~1` truly sick tests positive; out of `999` healthy, `~10` (`999 × 0.01`) test false-positive!
 - Posterior probability given a positive result is only `1 / (1 + 9.99) ≈ 9.1%`!

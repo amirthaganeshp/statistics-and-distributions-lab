@@ -7,9 +7,9 @@ Two datasets can share an identical Mean (`50.0`) yet behave completely differen
 ## 1. Dispersion Metrics & Robust Alternatives
 
 - **Range:** $\max(x) - \min(x)$ — fragile; determined by 2 extreme values only.
-- **Sample Variance (`s²`) & Std Dev (`s`):**
-  $$s^2 = \frac{1}{n - 1}\sum_{i=1}^n (x_i - \bar{x})^2, \quad s = \sqrt{s^2}$$
-  *(Uses $n-1$ — **Bessel's correction** — because sample deviations around $\bar{x}$ slightly underestimate population variance around $\mu$.)*
+- **Sample Variance (`s²`) & Std Dev (`s`)** *(uses $n-1$ **Bessel's correction** because sample deviations around $\bar{x}$ slightly underestimate population spread around $\mu$)*:
+
+$$s^2 = \frac{1}{n - 1}\sum_{i=1}^n (x_i - \bar{x})^2, \quad s = \sqrt{s^2}$$
 - **MAD (`Mean Absolute Deviation` vs `Median Absolute Deviation`):**
   - Mean MAD: $\frac{1}{n}\sum |x_i - \bar{x}|$
   - Robust Median MAD: $\text{MAD} = \text{median}(|x_i - \text{median}(x)|)$ (50% breakdown point — immune to extreme outliers!).
@@ -31,8 +31,17 @@ Two datasets can share an identical Mean (`50.0`) yet behave completely differen
 
 - **Skewness (`γ₁`):** $\frac{1}{n}\sum \left(\frac{x_i - \bar{x}}{s}\right)^3$. Measures tail asymmetry (`0` = symmetric, `> 0` right tail, `< 0` left tail).
 - **Excess Kurtosis (`γ₂`):** $\frac{1}{n}\sum \left(\frac{x_i - \bar{x}}{s}\right)^4 - 3$. Measures tail heaviness / extreme outlier propensity vs Normal (`0`).
-- **Gaussian Kernel Density Estimate (`KDE`):** Places a smooth Normal kernel of bandwidth `h` over every data point:
-  $$\hat{f}(x) = \frac{1}{n h} \sum_{i=1}^n \frac{1}{\sqrt{2\pi}} \exp\!\left(-\frac{(x - x_i)^2}{2h^2}\right)$$
+- **Gaussian Kernel Density Estimate (`KDE`):** Places a smooth Normal curve of bandwidth `h` over every observation and averages them (solving histogram bin-edge artifacts and exposing hidden bimodal peaks):
+
+$$\hat{f}(x) = \frac{1}{n h} \sum_{i=1}^n \frac{1}{\sqrt{2\pi}} \exp\!\left(-\frac{(x - x_i)^2}{2h^2}\right)$$
+
+```text
+Control Limits Comparison Under 3% Extreme Sensor Spikes:
+  |          .-""-.                       x   x  (3 spikes)
+  |   |     /      \     |           |
+  +---+----+--------+----+-----------+----------------->
+   -2·MAD  Med    +2·MAD           Mean+2σ (SD inflated -> misses real alerts!)
+```
 
 ---
 

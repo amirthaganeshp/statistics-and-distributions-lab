@@ -15,10 +15,24 @@ A **Random Variable (`X`)** maps random experimental outcomes cleanly onto real 
 
 ## 2. Expectation, Variance, Covariance & Correlation
 
-- **Expected Value (Population Mean `μ`):**
-  $$E[X] = \sum_x x\, p(x) \quad \text{or} \quad \int_{-\infty}^\infty x\, f(x)\,dx$$
-- **Variance (`σ²`) & Standard Deviation (`σ`):**
-  $$\text{Var}(X) = E[(X - \mu)^2] = E[X^2] - (E[X])^2$$
+### What They Mean & Why We Need Them
+We often need single-number summaries of an entire probability law: its **center of gravity (`E[X]`)**, **risk/spread around that center (`Var(X)`)**, and **how two assets or errors move together (`Cov(X, Y)`)**. Without covariance, risk models underestimate crisis spikes when variables move in lockstep!
+
+**Expected Value (Population Mean `μ`):**
+
+$$E[X] = \sum_x x\, p(x) \quad \text{or} \quad \int_{-\infty}^\infty x\, f(x)\,dx$$
+
+**Variance (`σ²`) & Standard Deviation (`σ`):**
+
+$$\text{Var}(X) = E[(X - \mu)^2] = E[X^2] - (E[X])^2$$
+
+```text
+Positive Cov(X,Y) > 0          Negative Cov(X,Y) < 0 (Hedge!)
+  y |      . .                   y | . .
+    |    . .                       |   . .
+    |  . .                         |     . .
+    +----------> x                 +----------> x
+```
 - **Linearity Rules (Critical in Portfolios & Sums of Errors!):**
   - $E[aX + bY] = aE[X] + bE[Y]$ (**always holds, even if `X` and `Y` are dependent!**)
   - $\text{Var}(aX + b) = a^2 \text{Var}(X)$

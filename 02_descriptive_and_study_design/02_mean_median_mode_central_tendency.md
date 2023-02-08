@@ -4,23 +4,31 @@ Central tendency summarizes the typical location of a dataset. Choosing the wron
 
 ---
 
-## 1. Exact Definitions & Mathematical Formulas
+## 1. Exact Definitions, Why We Need Each & Mathematical Formulas
 
-1. **Arithmetic Mean (`x̄`):**
-   $$\bar{x} = \frac{1}{n}\sum_{i=1}^n x_i$$
-   - Minimizes **Sum of Squared Errors** $\sum (x_i - c)^2$.
-   - **0% breakdown point:** even **1** extreme outlier (`∞`) pulls `x̄` arbitrarily far.
-2. **Weighted Mean (`x̄_w`):**
-   $$\bar{x}_w = \frac{\sum_{i=1}^n w_i x_i}{\sum_{i=1}^n w_i}$$
-   - Required when observations have unequal sizes (e.g., averaging click-through rates across campaigns of size 100 vs 100,000!).
+1. **Arithmetic Mean (`x̄`)** — Balanced center of gravity minimizing squared error $\sum(x_i - c)^2$ (*0% breakdown point*: 1 extreme outlier `∞` pulls `x̄` indefinitely):
+
+$$\bar{x} = \frac{1}{n}\sum_{i=1}^n x_i$$
+
+2. **Weighted Mean (`x̄_w`)** — Required whenever cohorts have unequal sizes (averaging conversion rates across a 100-user test and a 100,000-user campaign prevents *base-rate distortion*):
+
+$$\bar{x}_w = \frac{\sum_{i=1}^n w_i x_i}{\sum_{i=1}^n w_i}$$
+
 3. **Geometric Mean & Harmonic Mean:**
-   - **Geometric Mean:** $(\prod x_i)^{1/n}$ — correct for compounding returns / growth rates (`+50%` then `-50%` ≠ `0%`!).
-   - **Harmonic Mean:** $\frac{n}{\sum (1/x_i)}$ — correct for averaging rates/ratios (`speed`, `F1-score`).
-4. **Median (`50th Percentile`):**
-   - Minimizes **Sum of Absolute Errors** $\sum |x_i - c|$.
-   - **50% breakdown point:** immune to extreme upper/lower outliers as long as fewer than half the data is corrupted.
-5. **Mode:**
-   - Most frequent value (`argmax freq(x)`). Works on Nominal categories and exposes bimodal clusters (`2` peaks) that both Mean and Median hide!
+   - **Geometric Mean:** $(\prod x_i)^{1/n}$ — essential for **compounding growth rates** (`+50%` followed by `-50%` loses `25%`, not `0%`!).
+   - **Harmonic Mean:** $\frac{n}{\sum (1/x_i)}$ — essential for **rates/ratios** (average speed over equal distances, `F1-score`).
+4. **Median (`50th Percentile`):** Minimizes $\sum |x_i - c|$ with a **50% breakdown point** — stays stable on skewed incomes, home prices, and API p50 latency even when top 1% spikes `100×`.
+5. **Mode:** Most frequent peak value (`argmax freq(x)`). Only center metric defined for Nominal categories and essential for exposing **bimodal** clusters (`two groups`) that both Mean and Median average into empty space!
+
+```text
+Right-Skewed Data (e.g. Salaries / API Latency):
+  |   *
+  |  * *
+  | *   *   Mode < Median < Mean
+  |*     * . . . . . . . . . . . (long upper tail pulls Mean right!)
+  +------------------------------------->
+     Mode  Median       Mean
+```
 
 ---
 
