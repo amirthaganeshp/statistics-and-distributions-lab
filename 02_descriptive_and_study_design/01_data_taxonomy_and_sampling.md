@@ -30,6 +30,36 @@ Before computing any average or hypothesis test, you must verify how each column
 ### Simpson's Paradox
 An aggregate percentage reverses every underlying subgroup conclusion because of a confounding group-assignment imbalance. Always stratify before trusting aggregate conversion rates!
 
+---
+
+## 3. Survey Sample Size Calculator (Cochran + Finite Population Correction)
+
+### What It Means & Why We Need It
+When designing a survey or audit for a finite organization/user base of size $N$, choosing too small a sample leaves the margin of error ($\pm e$) too wide, while surveying far past the plateau wastes budget. First compute the infinite-population Cochran sample size $n_0$, then shrink it for finite population $N$:
+
+$$n_0 = \frac{z^2 \, p(1 - p)}{e^2}, \qquad n = \frac{n_0}{1 + \frac{n_0 - 1}{N}}$$
+
+*(Use $p = 0.50$ whenever historical rate is unknown, because $p(1-p) = 0.25$ gives the worst-case maximum sample size! At 95% confidence `z=1.96` and `±5%` error, `n₀ = 385` — meaning a survey of 385 works almost equally well for a city of 50,000 or a country of 50,000,000!)*
+
+```python
+import math
+
+
+def survey_sample_size(pop_n: int, confidence_z: float = 1.96, moe: float = 0.05, p: float = 0.5) -> dict[str, int]:
+    """Cochran infinite-population n0 and finite-population-corrected survey size n."""
+    n0 = (confidence_z**2 * p * (1.0 - p)) / (moe**2)
+    n_adj = n0 / (1.0 + (n0 - 1.0) / pop_n)
+    return {"unlimited_n0": math.ceil(n0), "adjusted_n": min(pop_n, math.ceil(n_adj))}
+
+
+for pop in (200, 1_000, 10_000, 1_000_000):
+    print(f"Pop N={pop:9,d} -> {survey_sample_size(pop)}")
+```
+
+---
+
+## 4. Python Sampling & Simpson's Paradox Examples
+
 ```python
 import numpy as np
 import pandas as pd

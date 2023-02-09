@@ -29,11 +29,15 @@ flowchart TD
 2. **Welch Two-Sample `t`-Test (`ttest_ind(..., equal_var=False)`):** Compares two separate cohorts (Control vs Variant) **without** assuming equal group variances — safer than pooled Student `t` by default.
 3. **Paired `t`-Test (`ttest_rel`):** Measures `after - before` within each subject, stripping out person-to-person baseline noise!
 4. **Two-Proportion `Z`-Test (`proportions_ztest`):** Evaluates large-`n` binary metrics (`CTR`, signup rate, conversion rate).
-5. **One-Way ANOVA (`f_oneway`):** Tests whether *any* mean differs across $k \ge 3$ groups without inflating family-wise $\alpha$:
+5. **One-Way ANOVA (`f_oneway`):** Tests whether *any* mean differs across $k \ge 3$ groups without inflating family-wise $\alpha$. It decomposes **Total Variation (`SST`)** cleanly into **Between-Group Signal (`SSB`)** plus **Within-Group Random Noise (`SSW`)**:
 
-$$F = \frac{\text{Between-Group Variance (MSB)}}{\text{Within-Group Variance (MSW)}} = \frac{\text{SSB} / (k - 1)}{\text{SSW} / (N - k)}$$
+$$\text{Total Variation (SST)} = \text{Between-Group Signal (SSB)} + \text{Within-Group Noise (SSW)}$$
 
-When $F$ is large (`p < 0.05`), follow up with **Tukey HSD (`stats.tukey_hsd`)** to pinpoint *which* specific pairs differ while controlling family-wise error!
+$$\sum_{j=1}^{k}\sum_{i=1}^{n_j} (y_{ij} - \bar{y}_{\text{grand}})^2 \;=\; \sum_{j=1}^{k} n_j (\bar{y}_j - \bar{y}_{\text{grand}})^2 \;+\; \sum_{j=1}^{k}\sum_{i=1}^{n_j} (y_{ij} - \bar{y}_j)^2$$
+
+$$F = \frac{\text{Signal Mean Square (MSB)}}{\text{Noise Mean Square (MSW)}} = \frac{\text{SSB} / (k - 1)}{\text{SSW} / (N - k)}$$
+
+When all group means are equal (`SSB ≈ 0`), `F ≈ 0–1` (`Means Indistinguishable from Noise`). When groups separate cleanly relative to noise, `F` grows large (`p < 0.05`) — follow up with **Tukey HSD (`stats.tukey_hsd`)** to pinpoint *which* exact pairs differ!
 
 ---
 

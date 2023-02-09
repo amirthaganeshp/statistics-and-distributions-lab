@@ -96,6 +96,7 @@
 
         <div class="sub-box">
           <h3>Bayes' Theorem Updating (Diagnostic / Spam)</h3>
+          <p class="muted" style="margin:0 0 8px;"><strong>What the symbols mean:</strong> <code>P(H)</code> = <em>Prior base rate</em> before testing (e.g. 5% true spam/disease); <code>P(+|H)</code> = Sensitivity (true hit rate); <code>P(+|¬H)</code> = False-alarm rate; <code>P(H|+)</code> = Updated probability after a <code>+</code> flag.</p>
           <div class="controls-grid" style="margin-bottom:8px;">
             <label class="ctrl-box">
               <span class="ctrl-top"><span>Prior P(H)</span><strong id="byPriorVal">0.05</strong></span>
@@ -165,6 +166,36 @@
           <div id="simpsonBars" class="bars-list"></div>
         </div>
       </div>
+
+      <div class="sub-box" style="margin-top:14px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <h3>Survey Sample Size Calculator (Finite Population Corrected)</h3>
+          <span class="muted">Cochran Formula: <code>n₀ = z²·p(1−p)/e²</code> → Finite Pop: <code>n = n₀ / (1 + (n₀−1)/N)</code></span>
+        </div>
+        <div class="controls-grid" style="margin-bottom:8px;">
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Population Size (N)</span><strong id="srvNVal">10,000</strong></span>
+            <input id="srvPop" type="number" min="20" max="10000000" step="100" value="10000">
+          </label>
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Confidence Level</span></span>
+            <select id="srvConf">
+              <option value="1.645">90% (z = 1.645)</option>
+              <option value="1.96" selected>95% (z = 1.960)</option>
+              <option value="2.576">99% (z = 2.576)</option>
+            </select>
+          </label>
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Margin of Error (±e)</span><strong id="srvMoeVal">5.0%</strong></span>
+            <input id="srvMoe" type="range" min="1" max="10" step="0.5" value="5">
+          </label>
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Expected Proportion (p)</span><strong id="srvPVal">0.50</strong></span>
+            <input id="srvProp" type="range" min="0.05" max="0.95" step="0.05" value="0.5">
+          </label>
+        </div>
+        <div id="srvOut" class="result-stack"></div>
+      </div>
     </section>
 
     <!-- Chapter II -->
@@ -217,7 +248,7 @@
     <section id="ch3" class="section panel">
       <div class="sec-head row-between">
         <div>
-          <h2>III. 14 Probability Distributions (Real-Life Use + Formulas), LLN &amp; CLT (n up to 10,000)</h2>
+          <h2>III. 18 Probability Distributions (Family Map, Real-Life Use + Formulas), LLN &amp; CLT</h2>
           <p id="distDesc">Select any distribution to view when it is used in real life, its PMF/PDF, Mean, Variance, and SD formulas.</p>
         </div>
         <select id="distSelect" aria-label="Select distribution">
@@ -225,14 +256,18 @@
             <option value="bernoulli">Bernoulli(p)</option>
             <option value="binomial" selected>Binomial(n, p)</option>
             <option value="geometric">Geometric(p)</option>
+            <option value="negbinomial">Negative Binomial(r, p)</option>
             <option value="poisson">Poisson(λ)</option>
             <option value="hypergeometric">Hypergeometric(M, K, N)</option>
           </optgroup>
           <optgroup label="Continuous (PDF)">
             <option value="normal">Normal(μ, σ)</option>
             <option value="standard_normal">Standard Normal Z(0, 1)</option>
+            <option value="lognormal">Log-Normal(μ, σ)</option>
             <option value="uniform">Uniform(a, b)</option>
             <option value="exponential">Exponential(λ)</option>
+            <option value="gamma">Gamma(k, θ)</option>
+            <option value="weibull">Weibull(k, λ)</option>
             <option value="student_t">Student's t(ν)</option>
             <option value="chi2">Chi-Square(k)</option>
             <option value="f_dist">F-Distribution(d1, d2)</option>
@@ -240,6 +275,9 @@
             <option value="cauchy">Cauchy(x₀, γ) — Heavy-Tailed CLT Exception</option>
           </optgroup>
         </select>
+      </div>
+      <div class="use-banner" style="background:var(--surface-2);border-color:var(--border);">
+        <strong>Distribution Family Map:</strong> Uniform ↔ Bernoulli → {Binomial, Geometric ↔ NegBin} → Poisson ↔ Exponential → {Gamma → Beta, Weibull} &nbsp;|&nbsp; Normal → {Log-Normal, Student's t, Chi² → Gamma}
       </div>
       <div id="distUseCard" class="use-banner"></div>
       <div id="distFormulaBar" class="formula-banner"></div>
@@ -330,8 +368,13 @@
 
       <div class="sub-box" style="margin-top:14px;">
         <div class="row-between" style="margin-bottom:6px;">
-          <h3>What is a <code>p</code>-Value? Changing <code>α</code> vs Observed Test Statistic (<code>z_obs</code>)</h3>
-          <span class="muted">A <strong>p-value</strong> = probability under <code>H₀</code> of seeing a result at least as extreme as <code>z_obs</code>. Reject <code>H₀</code> when <code>p &lt; α</code>!</span>
+          <h3>What Are <code>z_obs</code>, Alpha (<code>α</code>) &amp; <code>p</code>-Value? Interactive Significance Explorer</h3>
+          <span class="muted">Slide <code>z_obs</code> or change <code>α</code> to see when evidence enters the amber rejection zone!</span>
+        </div>
+        <div class="spam-grid" style="margin-bottom:10px;">
+          <div class="spam-card err1"><strong>Observed Statistic (z_obs)</strong><span>Standardized distance from H₀: <code>z_obs = (Sample − H₀) / SE</code>. Farther from <code>0</code> = more surprising result!</span></div>
+          <div class="spam-card err2"><strong>Significance Level (α)</strong><span>Your pre-set <b>false-alarm budget</b> (usually <code>0.05</code> = 5% Type I risk). Fixes the amber rejection cutoff line.</span></div>
+          <div class="spam-card pwr"><strong>p-Value (Tail Probability)</strong><span>Chance under H₀ of getting a score <code>≥ |z_obs|</code> purely by luck. When <code>p &lt; α</code>, we reject H₀!</span></div>
         </div>
         <div class="controls-grid" style="margin-bottom:8px;">
           <label class="ctrl-box"><span class="ctrl-top"><span>Observed Statistic (z_obs)</span><strong id="pvalZVal">2.15</strong></span><input id="pvalZ" type="range" min="-3.8" max="3.8" step="0.05" value="2.15"></label>
@@ -381,6 +424,7 @@
 
         <div class="sub-box">
           <h3>2. One-Way ANOVA (Comparing 3 Group Means, F-Test)</h3>
+          <p class="muted" style="margin:0 0 8px;"><code>Total Variation (SST) = Between-Group Signal (SSB) + Within-Group Noise (SSW)</code> · <code>F = MSB / MSW</code></p>
           <div class="controls-grid" style="margin-bottom:8px;">
             <label class="ctrl-box"><span class="ctrl-top"><span>Group A Mean</span><strong id="anAVal">50</strong></span><input id="anA" type="range" min="35" max="75" step="1" value="50"></label>
             <label class="ctrl-box"><span class="ctrl-top"><span>Group B Mean</span><strong id="anBVal">54</strong></span><input id="anB" type="range" min="35" max="75" step="1" value="54"></label>

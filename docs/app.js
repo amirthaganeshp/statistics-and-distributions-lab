@@ -159,6 +159,23 @@ function updateSimpson() {
   ], 100);
 }
 
+function updateSurveyCalc() {
+  const N = Math.max(20, Number(document.getElementById('srvPop').value) || 10000);
+  const z = Number(document.getElementById('srvConf').value);
+  const e = Number(document.getElementById('srvMoe').value) / 100;
+  const p = Number(document.getElementById('srvProp').value);
+  document.getElementById('srvNVal').textContent = N.toLocaleString();
+  document.getElementById('srvMoeVal').textContent = `${(e * 100).toFixed(1)}%`;
+  document.getElementById('srvPVal').textContent = p.toFixed(2);
+
+  const n0 = (z * z * p * (1 - p)) / (e * e);
+  const nFpc = Math.min(N, Math.ceil(n0 / (1 + (n0 - 1) / N)));
+  document.getElementById('srvOut').innerHTML = `
+    <div class="res-card"><span>Cochran Unlimited Sample Size (n₀ for N = ∞)</span><strong>${Math.ceil(n0).toLocaleString()} respondents</strong></div>
+    <div class="res-card"><span><strong>Recommended Survey Sample Size (for N = ${N.toLocaleString()})</strong></span><span class="badge ok">${nFpc.toLocaleString()} respondents (${((nFpc / N) * 100).toFixed(1)}% of N)</span></div>
+  `;
+}
+
 // --- Chapter II: Sample Generator + Skew/Kurtosis + Histogram & KDE w/ Axes ---
 let edaSeed = 99;
 function updateChapter2() {
@@ -269,12 +286,16 @@ const DIST_CONFIG = {
   bernoulli: { type: 'discrete', desc: 'Single binary trial {0, 1}.', real: 'Modeling whether a single ad gets clicked (1) or ignored (0), or a coin flip.', f: { law: 'P(X=x) = pˣ(1−p)¹⁻ˣ', mean: 'E[X] = p', var: 'Var = p(1−p)', sd: 'SD = √(p(1−p))' }, sliders: [{ id: 'p', lbl: 'p', min: 0.05, max: 0.95, step: 0.05, val: 0.65 }] },
   binomial: { type: 'discrete', desc: 'Count of successes in n independent trials.', real: 'Counting defective chips in a QA batch of 50, email conversions among n site visitors, or survey Yes responses.', f: { law: 'P(X=k) = C(n,k) pᵏ(1−p)ⁿ⁻ᵏ', mean: 'E[X] = np', var: 'Var = np(1−p)', sd: 'SD = √(np(1−p))' }, sliders: [{ id: 'n', lbl: 'n (trials)', min: 4, max: 30, step: 1, val: 14 }, { id: 'p', lbl: 'p', min: 0.05, max: 0.95, step: 0.05, val: 0.4 }] },
   geometric: { type: 'discrete', desc: 'Number of trials until the first success.', real: 'How many sales cold-calls before the first signup, or retries until an API succeeds.', f: { law: 'P(X=k) = (1−p)ᵏ⁻¹ p', mean: 'E[X] = 1/p', var: 'Var = (1−p)/p²', sd: 'SD = √((1−p)/p²)' }, sliders: [{ id: 'p', lbl: 'p', min: 0.1, max: 0.9, step: 0.05, val: 0.35 }] },
+  negbinomial: { type: 'discrete', desc: 'Number of failures k before reaching r successes.', real: 'Sales calls needed until closing r=3 deals, or insurance claims before hitting cap r.', f: { law: 'P(X=k) = C(k+r−1, k) pʳ(1−p)ᵏ', mean: 'E[X] = r(1−p)/p', var: 'Var = r(1−p)/p²', sd: 'SD = √Var' }, sliders: [{ id: 'r', lbl: 'r (successes)', min: 2, max: 8, step: 1, val: 3 }, { id: 'p', lbl: 'p', min: 0.2, max: 0.8, step: 0.05, val: 0.45 }] },
   poisson: { type: 'discrete', desc: 'Count of rare events in a fixed time or space window.', real: 'Support tickets arriving per hour, server errors per minute, or potholes per mile of road.', f: { law: 'P(X=k) = e⁻λ λᵏ / k!', mean: 'E[X] = λ', var: 'Var = λ', sd: 'SD = √λ' }, sliders: [{ id: 'lam', lbl: 'λ (rate)', min: 0.5, max: 12, step: 0.5, val: 4.5 }] },
   hypergeometric: { type: 'discrete', desc: 'Successes in N draws WITHOUT replacement from population M=50 with K target items.', real: 'Auditing a batch of invoices without replacement, or poker hand card probabilities.', f: { law: 'P(X=k) = C(K,k)C(M−K,N−k)/C(M,N)', mean: 'E[X] = N(K/M)', var: 'Var = N(K/M)(1−K/M)(M−N)/(M−1)', sd: 'SD = √Var' }, sliders: [{ id: 'K', lbl: 'K (good)', min: 5, max: 40, step: 5, val: 20 }, { id: 'N', lbl: 'N (draws)', min: 5, max: 20, step: 1, val: 10 }] },
   normal: { type: 'continuous', desc: 'Symmetric bell curve.', real: 'Human heights, manufacturing tolerances, measurement noise, and CLT sample means.', f: { law: 'f(x) = (1/(σ√2π)) exp(−(x−μ)²/(2σ²))', mean: 'E[X] = μ', var: 'Var = σ²', sd: 'SD = σ' }, sliders: [{ id: 'mu', lbl: 'μ (mean)', min: -4, max: 4, step: 0.5, val: 0 }, { id: 'sig', lbl: 'σ (std)', min: 0.5, max: 3, step: 0.25, val: 1 }] },
   standard_normal: { type: 'continuous', desc: 'Standard Normal Z ~ N(0, 1).', real: 'Computing standardized z-scores, p-values, and 95% confidence thresholds (z = ±1.96).', f: { law: 'φ(z) = (1/√2π) exp(−z²/2)', mean: 'E[Z] = 0', var: 'Var = 1', sd: 'SD = 1' }, sliders: [] },
+  lognormal: { type: 'continuous', desc: 'Variable X whose log(X) is Normal (e^N(μ,σ²)).', real: 'Household incomes, stock prices, city populations, and long-tail API response latencies.', f: { law: 'f(x) = exp(−(ln x−μ)²/(2σ²)) / (xσ√2π)', mean: 'E[X] = exp(μ + σ²/2)', var: 'Var = (e^(σ²)−1)e^(2μ+σ²)', sd: 'SD = √Var' }, sliders: [{ id: 'mu', lbl: 'μ (log)', min: -0.5, max: 1.5, step: 0.25, val: 0.5 }, { id: 'sig', lbl: 'σ (log)', min: 0.2, max: 1.0, step: 0.1, val: 0.5 }] },
   uniform: { type: 'continuous', desc: 'Flat constant probability over [a, b].', real: 'Wait time when a shuttle arrives every 10 minutes, or pseudo-random number generators.', f: { law: 'f(x) = 1 / (b − a)', mean: 'E[X] = (a+b)/2', var: 'Var = (b−a)²/12', sd: 'SD = (b−a)/√12' }, sliders: [{ id: 'a', lbl: 'a (min)', min: 0, max: 4, step: 0.5, val: 2 }, { id: 'b', lbl: 'b (max)', min: 5, max: 10, step: 0.5, val: 8 }] },
   exponential: { type: 'continuous', desc: 'Memoryless continuous time between arrivals.', real: 'Time between customer arrivals at a checkout counter, or component time-to-failure.', f: { law: 'f(x) = λ e⁻λˣ (x >= 0)', mean: 'E[X] = 1/λ', var: 'Var = 1/λ²', sd: 'SD = 1/λ' }, sliders: [{ id: 'lam', lbl: 'λ (rate)', min: 0.2, max: 3, step: 0.2, val: 1.0 }] },
+  gamma: { type: 'continuous', desc: 'Wait time for k independent Exponential arrivals (generalizes Exponential & χ²).', real: 'Total time for 3 customers to check out, aggregate insurance claim size, or rainfall modeling.', f: { law: 'f(x) = x^(k−1)e^(−x/θ) / (Γ(k)θ^k)', mean: 'E[X] = kθ', var: 'Var = kθ²', sd: 'SD = θ√k' }, sliders: [{ id: 'k', lbl: 'k (shape)', min: 1, max: 8, step: 0.5, val: 3 }, { id: 'th', lbl: 'θ (scale)', min: 0.5, max: 3, step: 0.25, val: 1.5 }] },
+  weibull: { type: 'continuous', desc: 'Time-to-failure with flexible aging/wear-out hazard rate k.', real: 'Reliability engineering: wind speeds, turbine bearing wear-out (k>1) vs infant mortality (k<1).', f: { law: 'f(x) = (k/λ)(x/λ)^(k−1) e^−(x/λ)^k', mean: 'E[X] = λ Γ(1 + 1/k)', var: 'Var = λ²[Γ(1+2/k) − Γ²(1+1/k)]', sd: 'SD = √Var' }, sliders: [{ id: 'k', lbl: 'k (shape)', min: 0.6, max: 4, step: 0.2, val: 2.0 }, { id: 'lam', lbl: 'λ (scale)', min: 1, max: 6, step: 0.5, val: 3.0 }] },
   student_t: { type: 'continuous', desc: 'Heavy-tailed distribution for small samples with unknown σ.', real: 'Comparing A/B experiment means when sample sizes are small (t-tests & confidence intervals).', f: { law: 'f(t) ∝ (1 + t²/ν)⁻⁽ν⁺¹⁾/²', mean: 'E[T] = 0 (ν>1)', var: 'Var = ν/(ν−2) (ν>2)', sd: 'SD = √Var' }, sliders: [{ id: 'df', lbl: 'ν (df)', min: 1, max: 30, step: 1, val: 3 }] },
   chi2: { type: 'continuous', desc: 'Sum of k squared standard Normals.', real: 'Testing whether categorical survey counts differ from expected proportions (Chi-Square Goodness-of-Fit & Independence).', f: { law: 'f(x) ∝ x^(k/2−1) e⁻ˣ/²', mean: 'E[X] = k', var: 'Var = 2k', sd: 'SD = √(2k)' }, sliders: [{ id: 'df', lbl: 'k (df)', min: 1, max: 15, step: 1, val: 4 }] },
   f_dist: { type: 'continuous', desc: 'Ratio of two scaled variance estimates.', real: 'One-Way ANOVA F-test comparing variance between 3+ marketing channels vs noise inside channels.', f: { law: 'F = (χ²₁/d₁) / (χ²₂/d₂)', mean: 'E[F] = d₂/(d₂−2) (d₂>2)', var: 'Var = 2d₂²(d₁+d₂−2)/(d₁(d₂−2)²(d₂−4))', sd: 'SD = √Var' }, sliders: [{ id: 'd1', lbl: 'd1', min: 2, max: 20, step: 1, val: 5 }, { id: 'd2', lbl: 'd2', min: 3, max: 30, step: 1, val: 10 }] },
@@ -303,6 +324,7 @@ function drawDistribution() {
     if (key === 'bernoulli') { const p = pVal('p'); xs = [0, 1]; ys = [1 - p, p]; meanTxt = p.toFixed(2); varTxt = (p * (1 - p)).toFixed(3); }
     else if (key === 'binomial') { const n = pVal('n'), p = pVal('p'); xs = Array.from({ length: n + 1 }, (_, k) => k); ys = xs.map((k) => comb(n, k) * p ** k * (1 - p) ** (n - k)); meanTxt = (n * p).toFixed(2); varTxt = (n * p * (1 - p)).toFixed(3); }
     else if (key === 'geometric') { const p = pVal('p'); xs = Array.from({ length: 15 }, (_, i) => i + 1); ys = xs.map((k) => (1 - p) ** (k - 1) * p); meanTxt = (1 / p).toFixed(2); varTxt = ((1 - p) / (p * p)).toFixed(3); }
+    else if (key === 'negbinomial') { const r = pVal('r'), p = pVal('p'); xs = Array.from({ length: 18 }, (_, k) => k); ys = xs.map((k) => comb(k + r - 1, k) * (p ** r) * ((1 - p) ** k)); meanTxt = ((r * (1 - p)) / p).toFixed(2); varTxt = ((r * (1 - p)) / (p * p)).toFixed(3); }
     else if (key === 'hypergeometric') { const M = 50, K = pVal('K'), N = pVal('N'), tot = comb(M, N); xs = Array.from({ length: N + 1 }, (_, k) => k); ys = xs.map((k) => (comb(K, k) * comb(M - K, N - k)) / tot); meanTxt = ((N * K) / M).toFixed(2); varTxt = ((N * K * (M - K) * (M - N)) / (M * M * (M - 1))).toFixed(3); }
     else { const lam = pVal('lam'), maxK = Math.max(15, Math.ceil(lam * 2.6)); xs = Array.from({ length: maxK + 1 }, (_, k) => k); ys = xs.map((k) => (Math.exp(-lam) * lam ** k) / fact(k)); meanTxt = lam.toFixed(2); varTxt = lam.toFixed(2); }
     sdTxt = Math.sqrt(Number(varTxt)).toFixed(3);
@@ -317,8 +339,11 @@ function drawDistribution() {
   } else {
     let xMin = -5, xMax = 5, fn = (x) => x;
     if (key === 'normal' || key === 'standard_normal') { const mu = key === 'standard_normal' ? 0 : pVal('mu'), sig = key === 'standard_normal' ? 1 : pVal('sig'); xMin = -10; xMax = 10; fn = (x) => Math.exp(-0.5 * ((x - mu) / sig) ** 2) / (sig * 2.506628); meanTxt = mu.toFixed(2); varTxt = (sig * sig).toFixed(2); sdTxt = sig.toFixed(2); }
+    else if (key === 'lognormal') { const mu = pVal('mu'), sig = pVal('sig'); xMin = 0.05; xMax = 12; fn = (x) => Math.exp(-0.5 * ((Math.log(x) - mu) / sig) ** 2) / (x * sig * 2.506628); const mN = Math.exp(mu + 0.5 * sig * sig), vN = (Math.exp(sig * sig) - 1) * Math.exp(2 * mu + sig * sig); meanTxt = mN.toFixed(2); varTxt = vN.toFixed(2); sdTxt = Math.sqrt(vN).toFixed(2); }
     else if (key === 'uniform') { const a = pVal('a'), b = pVal('b'); xMin = -1; xMax = 11; fn = (x) => (x >= a && x <= b ? 1 / (b - a) : 0); meanTxt = ((a + b) / 2).toFixed(2); varTxt = (((b - a) ** 2) / 12).toFixed(2); sdTxt = Math.sqrt(Number(varTxt)).toFixed(2); }
     else if (key === 'exponential') { const lam = pVal('lam'); xMin = 0; xMax = 10; fn = (x) => lam * Math.exp(-lam * x); meanTxt = (1 / lam).toFixed(2); varTxt = (1 / (lam * lam)).toFixed(2); sdTxt = (1 / lam).toFixed(2); }
+    else if (key === 'gamma') { const k = pVal('k'), th = pVal('th'), gDen = Math.exp(logGamma(k)) * (th ** k); xMin = 0.05; xMax = 18; fn = (x) => ((x ** (k - 1)) * Math.exp(-x / th)) / gDen; meanTxt = (k * th).toFixed(2); varTxt = (k * th * th).toFixed(2); sdTxt = (th * Math.sqrt(k)).toFixed(2); }
+    else if (key === 'weibull') { const k = pVal('k'), lam = pVal('lam'); xMin = 0.05; xMax = 10; fn = (x) => (k / lam) * ((x / lam) ** (k - 1)) * Math.exp(-((x / lam) ** k)); const g1 = Math.exp(logGamma(1 + 1 / k)), g2 = Math.exp(logGamma(1 + 2 / k)), mW = lam * g1, vW = lam * lam * (g2 - g1 * g1); meanTxt = mW.toFixed(2); varTxt = vW.toFixed(2); sdTxt = Math.sqrt(vW).toFixed(2); }
     else if (key === 'student_t') { const df = pVal('df'), c = Math.exp(logGamma((df + 1) / 2) - logGamma(df / 2)) / Math.sqrt(df * Math.PI); xMin = -5; xMax = 5; fn = (x) => c * (1 + (x * x) / df) ** (-(df + 1) / 2); meanTxt = df > 1 ? '0.00' : 'undef'; varTxt = df > 2 ? (df / (df - 2)).toFixed(2) : '∞'; sdTxt = df > 2 ? Math.sqrt(df / (df - 2)).toFixed(2) : '∞'; }
     else if (key === 'chi2') { const df = pVal('df'), denom = 2 ** (df / 2) * Math.exp(logGamma(df / 2)); xMin = 0.05; xMax = 25; fn = (x) => (x ** (df / 2 - 1) * Math.exp(-x / 2)) / denom; meanTxt = df.toFixed(1); varTxt = (2 * df).toFixed(1); sdTxt = Math.sqrt(2 * df).toFixed(2); }
     else if (key === 'f_dist') { const d1 = pVal('d1'), d2 = pVal('d2'), B = Math.exp(logGamma(d1 / 2) + logGamma(d2 / 2) - logGamma((d1 + d2) / 2)); xMin = 0.05; xMax = 5; fn = (x) => Math.sqrt(((d1 * x) ** d1 * d2 ** d2) / ((d1 * x + d2) ** (d1 + d2))) / (x * B); meanTxt = d2 > 2 ? (d2 / (d2 - 2)).toFixed(2) : '∞'; const vn = d2 > 4 ? ((2 * d2 * d2 * (d1 + d2 - 2)) / (d1 * (d2 - 2) ** 2 * (d2 - 4))) : null; varTxt = vn !== null ? vn.toFixed(2) : '∞'; sdTxt = vn !== null ? Math.sqrt(vn).toFixed(2) : '∞'; }
@@ -538,8 +563,11 @@ function updateCi() {
 function updateAnova() {
   const mA = Number(document.getElementById('anA').value), mB = Number(document.getElementById('anB').value), mC = Number(document.getElementById('anC').value), s = Number(document.getElementById('anS').value);
   document.getElementById('anAVal').textContent = String(mA); document.getElementById('anBVal').textContent = String(mB); document.getElementById('anCVal').textContent = String(mC); document.getElementById('anSVal').textContent = s.toFixed(1);
-  const grand = (mA + mB + mC) / 3, ng = 12;
-  const ssb = ng * ((mA - grand) ** 2 + (mB - grand) ** 2 + (mC - grand) ** 2), msb = ssb / 2, msw = s * s;
+  const grand = (mA + mB + mC) / 3, ng = 12, k = 3, N = ng * k;
+  const ssb = ng * ((mA - grand) ** 2 + (mB - grand) ** 2 + (mC - grand) ** 2);
+  const ssw = (N - k) * s * s;
+  const sst = ssb + ssw;
+  const msb = ssb / (k - 1), msw = ssw / (N - k);
   const fStat = msb / msw, sig = fStat > 3.29;
   const rng = mulberry32(73), w = 440, h = 195, pL = 52, pR = 16, pT = 14, pB = 38;
   const xMin = 20, xMax = 90, sx = (v) => pL + ((v - xMin) / (xMax - xMin)) * (w - pL - pR);
@@ -552,7 +580,7 @@ function updateAnova() {
   const yTicks = [{ frac: 0.22, label: 'Grp C' }, { frac: 0.5, label: 'Grp B' }, { frac: 0.78, label: 'Grp A' }];
   const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(xMin, xMax, 5, 0), yTicks, 'Observed Metric Value', 'Group');
   document.getElementById('anovaChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}${gSvg}</svg>`;
-  document.getElementById('anovaMeta').innerHTML = `<span><strong>F-statistic (MSB / MSW):</strong> ${fStat.toFixed(2)}</span><span class="badge ${sig ? 'ok' : 'no'}">${sig ? 'Significant Difference (p < 0.05)' : 'Means Indistinguishable from Noise'}</span>`;
+  document.getElementById('anovaMeta').innerHTML = `<span><strong>SST (${sst.toFixed(0)})</strong> = <strong>SSB Between (${ssb.toFixed(0)})</strong> + <strong>SSW Noise (${ssw.toFixed(0)})</strong></span><span><strong>F = MSB/MSW:</strong> ${fStat.toFixed(2)}</span><span class="badge ${sig ? 'ok' : 'no'}">${sig ? 'Significant Difference (p < 0.05)' : 'Means Indistinguishable from Noise'}</span>`;
 }
 
 function updateChi() {
@@ -601,6 +629,7 @@ document.getElementById('trueMeanInput').addEventListener('input', updateSamplin
 document.getElementById('sampNInput').addEventListener('input', updateSampling);
 document.getElementById('btnResample').addEventListener('click', () => { sampSeed += 7; updateSampling(); });
 document.getElementById('simpInput').addEventListener('input', updateSimpson);
+['srvPop', 'srvConf', 'srvMoe', 'srvProp'].forEach((id) => document.getElementById(id).addEventListener('input', updateSurveyCalc));
 ['edaNInput', 'edaShape', 'outlierInput', 'kdeBwInput', 'showSdLimits', 'showMadLimits'].forEach((id) => document.getElementById(id).addEventListener('input', updateChapter2));
 document.getElementById('btnEdaRegen').addEventListener('click', () => { edaSeed += 11; updateChapter2(); });
 document.getElementById('distSelect').addEventListener('change', renderDistControls);
@@ -623,6 +652,7 @@ document.getElementById('btnCiRedraw').addEventListener('click', () => { ciSeed 
 updateProbLab();
 updateSampling();
 updateSimpson();
+updateSurveyCalc();
 updateChapter2();
 renderDistControls();
 updateLln();

@@ -11,14 +11,21 @@ flowchart TD
     Q["Discrete Integer Count Question"]
     One["1 Trial (0/1)?"] -->|Yes| B1["Bernoulli(p): Click or Bounce"]
     Fixed["Fixed n Independent Trials?"] -->|Yes| B2["Binomial(n, p): Defects in QA Batch"]
-    First["Trials Until 1st Success?"] -->|Yes| G1["Geometric(p): API Retries"]
+    First["Trials Until 1st Success?"] -->|Yes| G1["Geometric(p): API Retries (r=1)"]
+    NegB["Failures Before r Successes?"] -->|Yes| NB["Negative Binomial(r, p): Generalized Geometric"]
     Rate["Events in Time/Space at Rate λ?"] -->|Yes| P1["Poisson(λ): Support Tickets/hr"]
     NoRep["Draws WITHOUT Replacement from Finite Lot M?"] -->|Yes| H1["Hypergeometric(M, K, N): Audit Sample"]
     Q --> One
     Q --> Fixed
     Q --> First
+    Q --> NegB
     Q --> Rate
     Q --> NoRep
+    B1 --> B2
+    B1 --> G1
+    G1 <--> NB
+    B2 <--> NB
+    B2 --> P1
 ```
 
 ---
@@ -73,4 +80,14 @@ print("P(surge >= 8 tickets):", round(tickets.sf(7), 4))
 # M=200 invoices total, K=15 invalid, sample N=20 without replacement
 audit = stats.hypergeom(M=200, n=15, N=20)
 print("P(catch >= 1 invalid invoice):", round(audit.sf(0), 4))
+```
+
+### 6) Negative Binomial(`r, p`)
+- **Formula:** $P(X = k) = \binom{k + r - 1}{k} p^r (1 - p)^k$ failures before reaching $r$ successes. `E[X] = r(1-p)/p`, `Var(X) = r(1-p)/p²`. *(Notice `r = 1` reduces directly to Geometric!)*
+- **Real-Life Use:** Sales outreach calls until closing `r = 5` deals; count data with **overdispersion** (variance > mean, where Poisson fails!).
+
+```python
+# Negative Binomial: sales calls failing before closing r=3 deals when p=0.40 per call
+nb = stats.nbinom(n=3, p=0.40)
+print("NegBin Expected failed calls:", nb.mean(), "P(<= 4 failures):", round(nb.cdf(4), 4))
 ```

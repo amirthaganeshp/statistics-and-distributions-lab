@@ -4,13 +4,30 @@ Continuous variables take uncountably many values along intervals (`[-∞, ∞]`
 
 ---
 
-## 1. Continuous Distributions Reference Table
+## 1. Continuous Distributions Reference Table & Family Relationships
+
+```mermaid
+flowchart LR
+    B["Bernoulli / Binomial"] --> P["Poisson"]
+    P <--> E["Exponential (wait time 1 arrival)"]
+    E --> G["Gamma (wait time k arrivals)"]
+    E --> W["Weibull (aging / reliability)"]
+    G --> Beta["Beta (proportions on [0,1])"]
+    P --> N["Normal (Gaussian)"]
+    N --> LN["Log-Normal (exp(Normal))"]
+    N --> T["Student's t"]
+    N --> C2["Chi-Squared"]
+    C2 --> G
+```
 
 | Distribution | Support | Mean / Variance | Real-World Applications |
 |---|---|---|---|
 | **Uniform(`a, b`)** | `[a, b]` | $\frac{a+b}{2}$, $\frac{(b-a)^2}{12}$ | Waiting for a shuttle arriving every 10 mins; random PRNG seeds |
 | **Normal(`μ, σ`) / Z(`0, 1`)** | `(-∞, ∞)` | $\mu$, $\sigma^2$ | Measurement errors, biological heights, CLT sample means, z-scores |
+| **Log-Normal(`μ, σ`)** | `(0, ∞)` | $e^{\mu+\sigma^2/2}$, $(e^{\sigma^2}-1)e^{2\mu+\sigma^2}$ | Stock prices, incomes, file sizes, long-tail API latencies ($e^X$ where $X\sim\mathcal{N}$) |
 | **Exponential(`λ`)** | `[0, ∞)` | $1/\lambda$, $1/\lambda^2$ | Waiting time between Poisson arrivals, time-to-failure |
+| **Gamma(`k, θ`)** | `[0, ∞)` | $k\theta$, $k\theta^2$ | Total time until $k$ Poisson arrivals (`k=1` → Exp; half-integer → `χ²`), rainfall & claim sizes |
+| **Weibull(`k, λ`)** | `[0, ∞)` | $\lambda \Gamma(1+1/k)$ | Survival/reliability wear-out (`k>1` failure rises with age; `k=1` → Exp) & wind speeds |
 | **Student's `t(ν)`** | `(-∞, ∞)` | $0$, $\frac{\nu}{\nu-2}$ (`ν>2`) | Sample mean inference when `σ` is unknown & `n` is small (`t`-tests) |
 | **Chi-Square(`k`)** | `[0, ∞)` | $k$, $2k$ | Variance inference, Goodness-of-Fit & Independence tests |
 | **`F(d₁, d₂)`** | `[0, ∞)` | $\frac{d_2}{d_2-2}$ (`d₂>2`) | Comparing variance ratios between 3+ groups (One-Way ANOVA) |
@@ -50,7 +67,13 @@ print("F(4, 20)   p<0.05 cutoff:", round(stats.f.ppf(0.95, dfn=4, dfd=20), 3))  
 posterior_ctr = stats.beta(a=2 + 12, b=8 + 88)
 print("Posterior mean CTR:", round(posterior_ctr.mean(), 4), "95% CrI:", np.round(posterior_ctr.interval(0.95), 4))
 
-# 7. Cauchy(0, 1) — CLT Exception! Ratios Z1 / Z2 follow Cauchy: infinite variance!
+# 7. Log-Normal, Gamma & Weibull in scipy.stats
+ln_rv = stats.lognorm(s=0.5, scale=np.exp(0.5))
+gam_rv = stats.gamma(a=3.0, scale=1.5)         # k=3 arrivals, mean wait 1.5 each
+weib_rv = stats.weibull_min(c=2.0, scale=3.0)  # c>1 aging wear-out reliability
+print("LogNormal Mean:", round(ln_rv.mean(), 2), "| Gamma Mean:", gam_rv.mean(), "| Weibull Mean:", round(weib_rv.mean(), 2))
+
+# 8. Cauchy(0, 1) — CLT Exception! Ratios Z1 / Z2 follow Cauchy: infinite variance!
 print("Cauchy Median & IQR:", stats.cauchy.median(), stats.cauchy.ppf(0.75) - stats.cauchy.ppf(0.25))
 # Note: stats.cauchy.mean() / var() are nan because the integral diverges!
 ```
