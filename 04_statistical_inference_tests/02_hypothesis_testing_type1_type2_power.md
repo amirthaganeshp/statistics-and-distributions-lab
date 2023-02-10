@@ -48,13 +48,21 @@ Consider a real-world **Email Spam Filter** deciding for every incoming message:
 
 ---
 
-## 3. Deep Dive: Understanding `p`-Values & Changing $\alpha$
+## 3. Deep Dive: `z_obs`, `p`-Values, Effect Size & Multiple Testing
 
-- **What `p` Means:** Assuming $H_0$ is true, the `p`-value is the shaded tail probability beyond your observed test statistic $z_{\text{obs}}$.
+- **What `p` Means:** Assuming $H_0$ is true, the `p`-value is the shaded tail probability beyond your observed test statistic $z_{\text{obs}} = (\bar{x} - \mu_0)/\text{SE}$.
 - **How Changing $\alpha$ Flips Decisions Without Changing Data:** Suppose an A/B experiment observes $z_{\text{obs}} = 2.10$ (`two-tailed p = 0.0357`).
   - At $\alpha = 0.05$: $0.0357 < 0.05 \implies$ **Reject $H_0$** (significant at 95%).
   - At $\alpha = 0.01$: $0.0357 \ge 0.01 \implies$ **Fail to Reject $H_0$** (stricter bar requires $|z| \ge 2.58$).
-- **Crucial Pitfall:** $p = 0.03$ does **NOT** mean "3% probability $H_0$ is true." Always combine `p`-values with **Effect Size** and **Confidence Intervals** so statistically significant microscopic lifts (`0.01%`) don't trigger pointless launches.
+- **Statistical vs Practical Significance (Effect Size):** At $n = 5{,}000{,}000$, a pointless `+0.01%` lift gives `p < 0.0001`. Always pair `p`-values with **Cohen's $d = (\bar{x}_1 - \bar{x}_2)/s_{\text{pooled}}$** (`0.2` small, `0.5` medium, `0.8` large) or **Cramér's $V$** plus Confidence Intervals.
+
+### The Multiple Testing Trap (Bonferroni vs Benjamini–Hochberg FDR)
+Running $m = 20$ separate metric tests at $\alpha = 0.05$ guarantees a false alarm rate (FWER) of:
+
+$$\text{FWER} = P(\ge 1 \text{ False Positive}) = 1 - (1 - \alpha)^m = 1 - 0.95^{20} \approx 64.2\%$$
+
+- **Bonferroni Correction (Strict):** Reject only if $p_i \le \frac{\alpha}{m}$ (`0.0025` for `m=20`). Protects against *any* false positive, but hurts statistical power.
+- **Benjamini–Hochberg (BH FDR, Balanced):** Sort $p_{(1)} \le \dots \le p_{(m)}$ and reject up to the largest $k$ where $p_{(k)} \le \frac{k}{m} q$ (e.g. `q = 0.05`), controlling the *expected share* of false discoveries while keeping high power!
 
 ---
 
@@ -76,4 +84,11 @@ for alpha in (0.10, 0.05, 0.01):
 power_calc = TTestIndPower()
 n_needed = power_calc.solve_power(effect_size=0.40, alpha=0.05, power=0.80, alternative="two-sided")
 print(f"\nMinimum users per arm for d=0.40, Power=80%: {int(np.ceil(n_needed))}")
+
+# 3. Multiple Testing Corrections: Bonferroni vs Benjamini-Hochberg (FDR) via SciPy
+raw_pvals = np.array([0.001, 0.008, 0.025, 0.041, 0.19, 0.44, 0.72, 0.89])
+bonf_adj = np.minimum(1.0, raw_pvals * len(raw_pvals))
+bh_adj = stats.false_discovery_control(raw_pvals, method="bh")
+print("Bonferroni rejected (<0.05):", (bonf_adj < 0.05).tolist())
+print("BH-FDR rejected (<0.05):    ", (bh_adj < 0.05).tolist())
 ```

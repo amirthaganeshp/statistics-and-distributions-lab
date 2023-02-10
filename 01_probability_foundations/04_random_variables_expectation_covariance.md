@@ -41,7 +41,27 @@ Positive Cov(X,Y) > 0          Negative Cov(X,Y) < 0 (Hedge!)
 
 ---
 
-## 3. Python & `scipy.stats` Examples
+## 3. Joint/Marginal Distributions, Inequalities & Total Variance
+
+### A. Joint vs Marginal Distributions (`2D Contour Intuition`)
+- **Joint PMF / PDF:** $f_{X,Y}(x, y)$ captures simultaneous behavior; **Marginalizing** sums or integrates out the other variable: $f_X(x) = \int_{-\infty}^{\infty} f_{X,Y}(x, y)\,dy$.
+- **Independence Test:** $X \perp Y \iff f_{X,Y}(x, y) = f_X(x) f_Y(y)$ everywhere (zero correlation $\rho = 0$ is necessary, but only guarantees independence for *Multivariate Normal* pairs).
+
+### B. Markov's & Chebyshev's Distribution-Free Inequalities
+Why do we need these? The **68–95–99.7% Empirical Rule** only works for Normal curves. **Chebyshev's Inequality** guarantees bounds for *any* finite-variance distribution (even heavily skewed data):
+
+$$P(X \ge a) \le \frac{E[X]}{a} \quad (\text{Markov, } X \ge 0)$$
+
+$$P(|X - \mu| \ge k\sigma) \le \frac{1}{k^2} \quad (\text{Chebyshev: at least } 75\% \text{ inside } \pm 2\sigma,\; 88.9\% \text{ inside } \pm 3\sigma!)$$
+
+### C. Law of Iterated Expectations & Total Variance (EVE's Law)
+Crucial in hierarchical models, mixture models, and ANOVA:
+
+$$E[Y] = E\big[E[Y \mid X]\big], \qquad \text{Var}(Y) = \underbrace{E\big[\text{Var}(Y \mid X)\big]}_{\text{Within-Group Noise}} + \underbrace{\text{Var}\big(E[Y \mid X]\big)}_{\text{Between-Group Signal}}$$
+
+---
+
+## 4. Python & `scipy.stats` Examples
 
 ```python
 import numpy as np
@@ -69,4 +89,11 @@ asset_b = -0.6 * asset_a + rng.normal(0.06, 0.10, 1000)  # Negatively correlated
 cov_matrix = np.cov(asset_a, asset_b, ddof=1)
 corr = np.corrcoef(asset_a, asset_b)[0, 1]
 print(f"Cov Matrix:\n{np.round(cov_matrix, 4)}\nCorrelation rho = {corr:.3f}")
+
+# 4. Empirical verification of Chebyshev's Inequality (1 - 1/k^2) on skewed Exponential data
+skewed = rng.exponential(scale=10.0, size=20000)
+mu_s, sd_s = skewed.mean(), skewed.std(ddof=1)
+for k in (2, 3):
+    inside = np.mean(np.abs(skewed - mu_s) < k * sd_s)
+    print(f"Within {k} SDs: {inside:.3f} (Chebyshev min guarantee >= {1 - 1 / k**2:.3f})")
 ```

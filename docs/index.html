@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Statistics, Probability &amp; Distributions Visual Lab</title>
-  <meta name="description" content="Complete visual explorer for Probability (Venn, Bayes, Permutations/Combinations, Expected Value), Sampling vs True Mean, Skew/Kurtosis & Sigma/MAD KDE Control Limits, 14 Distributions w/ Real-Life Uses, CLT up to n=10,000, Spam Type I/II Errors, Confidence Intervals, ANOVA, Chi-Square & Correlation.">
+  <meta name="description" content="Complete visual explorer for Probability (Venn, Bayes, Beta-Binomial, Permutations/Combinations), Sampling vs True Mean, Survey Sample Size, Box & Q-Q Plots, KDE Control Limits, 18 Distributions w/ Real-Life Uses, CLT up to n=10,000, Spam Type I/II Errors, Multiple Testing FDR, Confidence Intervals, ANOVA, Chi-Square, Correlation & Markov/Brownian Processes.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -31,15 +31,16 @@
       <p class="eyebrow">Probability (Model → Data) + Statistics (Data → Model) + Inference</p>
       <h1>Statistics, Probability &amp; Distributions Visual Lab</h1>
       <p class="lead">
-        Interactive dual-track visual curriculum: <strong>Probability Rules, Venn, Bayes &amp; Counting</strong>, <strong>Sampling vs Configurable True Mean</strong>, <strong>Formulas + Skew/Kurtosis + SD/MAD Control Limits on Dynamic KDE</strong>, <strong>14 Distributions w/ Real-Life Examples &amp; CLT up to n=10,000</strong>, <strong>Spam Type I/II Power</strong>, and <strong>Confidence Intervals, ANOVA, Chi-Square &amp; Correlation</strong>.
+        Interactive dual-track visual curriculum: <strong>Probability Rules, Venn, Bayes &amp; Beta-Binomial Updating</strong>, <strong>Sampling &amp; Survey Size</strong>, <strong>Box/Q-Q Plots &amp; SD/MAD KDE Control Limits</strong>, <strong>18 Distributions w/ Real-Life Examples &amp; CLT up to n=10,000</strong>, <strong>Type I/II Power &amp; Multiple-Testing FDR</strong>, <strong>CI, ANOVA, Chi² &amp; Correlation</strong>, and <strong>Markov &amp; Brownian Processes</strong>.
       </p>
       <div class="chap-pills">
-        <a href="#ch0">0. Probability Track &amp; Roadmap</a>
-        <a href="#ch1">I. Sampling &amp; Paradox</a>
-        <a href="#ch2">II. Descriptive &amp; KDE Limits</a>
-        <a href="#ch3">III. Distributions &amp; CLT (10k)</a>
-        <a href="#ch4">IV. Spam Type I/II &amp; Power</a>
+        <a href="#ch0">0. Probability &amp; Bayes</a>
+        <a href="#ch1">I. Sampling &amp; Survey Size</a>
+        <a href="#ch2">II. Box, Q-Q &amp; KDE</a>
+        <a href="#ch3">III. 18 Distributions &amp; CLT</a>
+        <a href="#ch4">IV. Type I/II, p-Value &amp; FDR</a>
         <a href="#ch5">V. CI, ANOVA, Chi² &amp; Corr</a>
+        <a href="#ch5b">VI. Markov &amp; Brownian</a>
         <a href="#ch6">Markdown + SciPy Guides</a>
       </div>
     </section>
@@ -59,7 +60,7 @@
             <a class="track-chip" href="#probLab">Conditional &amp; Bayes</a>
             <a class="track-chip" href="#probLab">Counting (nPr / nCr)</a>
             <a class="track-chip" href="#ch3">Random Variables E[X]/Var</a>
-            <a class="track-chip" href="#ch3">14 Distributions (PMF/PDF)</a>
+            <a class="track-chip" href="#ch3">18 Distributions (PMF/PDF)</a>
           </div>
         </div>
         <div class="track-box stat">
@@ -129,6 +130,28 @@
           <div id="countOut" class="result-stack"></div>
         </div>
       </div>
+
+      <div class="sub-box" style="margin-top:14px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <h3>Continuous Bayesian Learning: Prior Curve × Binomial Evidence → Posterior Curve</h3>
+          <span class="muted">Watches a Beta Prior belief <code>Beta(α₀, β₀)</code> sharpen into <code>Beta(α₀ + k, β₀ + n − k)</code> as <code>k</code> successes in <code>n</code> trials arrive.</span>
+        </div>
+        <div class="controls-grid" style="margin-bottom:8px;">
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Prior Belief</span></span>
+            <select id="betaPrior">
+              <option value="1,1" selected>Uniform Beta(1, 1) — Open Mind</option>
+              <option value="5,5">Centered Beta(5, 5) — Expects ~50%</option>
+              <option value="2,8">Skeptical Beta(2, 8) — Expects ~20%</option>
+              <option value="8,2">Optimistic Beta(8, 2) — Expects ~80%</option>
+            </select>
+          </label>
+          <label class="ctrl-box"><span class="ctrl-top"><span>Observed Trials (n)</span><strong id="betaNVal">20</strong></span><input id="betaN" type="range" min="5" max="60" step="1" value="20"></label>
+          <label class="ctrl-box"><span class="ctrl-top"><span>Observed Successes (k)</span><strong id="betaKVal">14</strong></span><input id="betaK" type="range" min="0" max="60" step="1" value="14"></label>
+        </div>
+        <div id="bayesBetaChart" class="chart-wrap"></div>
+        <div id="bayesBetaMeta" class="meta-bar"></div>
+      </div>
     </section>
 
     <!-- Chapter I -->
@@ -172,10 +195,11 @@
           <h3>Survey Sample Size Calculator (Finite Population Corrected)</h3>
           <span class="muted">Cochran Formula: <code>n₀ = z²·p(1−p)/e²</code> → Finite Pop: <code>n = n₀ / (1 + (n₀−1)/N)</code></span>
         </div>
+        <p class="muted" style="margin:0 0 8px;"><strong>Inputs:</strong> <code>N</code> = total target group size (above ~50k, sample size plateaus); <code>z</code> = confidence multiplier (95% → 1.96, 99% → 2.576); <code>±e</code> = margin of error (halving <code>e</code> multiplies <code>n</code> by 4×); <code>p</code> = expected Yes share (0.50 gives conservative max).</p>
         <div class="controls-grid" style="margin-bottom:8px;">
           <label class="ctrl-box">
             <span class="ctrl-top"><span>Population Size (N)</span><strong id="srvNVal">10,000</strong></span>
-            <input id="srvPop" type="number" min="20" max="10000000" step="100" value="10000">
+            <input id="srvPop" type="number" min="20" max="1000000000" step="100" value="10000">
           </label>
           <label class="ctrl-box">
             <span class="ctrl-top"><span>Confidence Level</span></span>
@@ -241,6 +265,19 @@
         </div>
         <div id="kdeChart" class="chart-wrap"></div>
         <div id="kdeLegend" class="meta-bar"></div>
+      </div>
+
+      <div class="two-col" style="margin-top:14px;">
+        <div class="sub-box">
+          <h3>Box Plot &amp; 1.5×IQR Outlier Fences (Tukey)</h3>
+          <div id="boxPlotChart" class="chart-wrap"></div>
+          <div id="boxMeta" class="meta-bar"></div>
+        </div>
+        <div class="sub-box">
+          <h3>Normal Q–Q Plot (Normality &amp; Tail Diagnostic)</h3>
+          <div id="qqPlotChart" class="chart-wrap"></div>
+          <div id="qqMeta" class="meta-bar"></div>
+        </div>
       </div>
     </section>
 
@@ -390,6 +427,21 @@
         <div id="pvalChart" class="chart-wrap"></div>
         <div id="pvalMeta" class="meta-bar"></div>
       </div>
+
+      <div class="sub-box" style="margin-top:14px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <h3>Multiple Testing Trap &amp; Correction (Bonferroni vs Benjamini–Hochberg FDR)</h3>
+          <button id="btnMultiRerun" type="button" class="btn-outline">↻ Resimulate m Tests</button>
+        </div>
+        <p class="muted" style="margin:0 0 8px;">Testing <code>m</code> metrics at <code>α = 0.05</code> inflates family-wise false positives to <code>1 − 0.95ᵐ</code>. Watch <strong>Uncorrected (α=0.05)</strong>, <strong>Bonferroni (α/m)</strong>, and <strong>BH FDR ((i/m)·α)</strong> classify sorted <code>p</code>-values.</p>
+        <div class="controls-grid" style="margin-bottom:8px;">
+          <label class="ctrl-box"><span class="ctrl-top"><span>Number of Tests (m)</span><strong id="multiMVal">20</strong></span><input id="multiM" type="range" min="5" max="40" step="1" value="20"></label>
+          <label class="ctrl-box"><span class="ctrl-top"><span>True Null Share (π₀)</span><strong id="multiPi0Val">80%</strong></span><input id="multiPi0" type="range" min="20" max="100" step="10" value="80"></label>
+          <label class="ctrl-box"><span class="ctrl-top"><span>True Effect Signal (z)</span><strong id="multiEffVal">2.6</strong></span><input id="multiEff" type="range" min="0.5" max="4.0" step="0.1" value="2.6"></label>
+        </div>
+        <div id="multiChart" class="chart-wrap"></div>
+        <div id="multiMeta" class="meta-bar"></div>
+      </div>
     </section>
 
     <!-- Chapter V: Inference & Group Comparison -->
@@ -455,6 +507,39 @@
           </div>
           <div id="corrChart" class="chart-wrap"></div>
           <div id="corrMeta" class="meta-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chapter VI-Interactive: Stochastic Processes -->
+    <section id="ch5b" class="section panel">
+      <div class="sec-head">
+        <h2>VI. Stochastic Processes: Markov Chain Equilibrium &amp; Brownian Motion Paths</h2>
+        <p>Systems evolving randomly over time: memoryless <strong>2-State Markov Transitions</strong> converging to stationary distribution <code>π</code>, and <strong>Random Walks / Brownian Drift</strong> widening as <code>√t</code>.</p>
+      </div>
+      <div class="two-col">
+        <div class="sub-box">
+          <h3>1. 2-State Markov Chain (Active ↔ Churned)</h3>
+          <div class="controls-grid" style="margin-bottom:8px;">
+            <label class="ctrl-box"><span class="ctrl-top"><span>Churn Rate P(Active → Churned)</span><strong id="mcAbVal">0.15</strong></span><input id="mcAb" type="range" min="0.02" max="0.60" step="0.02" value="0.15"></label>
+            <label class="ctrl-box"><span class="ctrl-top"><span>Win-Back P(Churned → Active)</span><strong id="mcBaVal">0.35</strong></span><input id="mcBa" type="range" min="0.02" max="0.60" step="0.02" value="0.35"></label>
+            <label class="ctrl-box"><span class="ctrl-top"><span>Time Steps (t)</span><strong id="mcStepsVal">18</strong></span><input id="mcSteps" type="range" min="6" max="30" step="1" value="18"></label>
+          </div>
+          <div id="mcChart" class="chart-wrap"></div>
+          <div id="mcMeta" class="meta-bar"></div>
+        </div>
+        <div class="sub-box">
+          <div class="row-between" style="margin-bottom:6px;">
+            <h3>2. Random Walk / Brownian Motion Paths (±1σ √t Cone)</h3>
+            <button id="btnRwRerun" type="button" class="btn-outline">↻ New Paths</button>
+          </div>
+          <div class="controls-grid" style="margin-bottom:8px;">
+            <label class="ctrl-box"><span class="ctrl-top"><span>Step Drift (μ)</span><strong id="rwMuVal">+0.15</strong></span><input id="rwMu" type="range" min="-0.5" max="0.5" step="0.05" value="0.15"></label>
+            <label class="ctrl-box"><span class="ctrl-top"><span>Volatility (σ)</span><strong id="rwSigVal">1.2</strong></span><input id="rwSig" type="range" min="0.3" max="2.5" step="0.1" value="1.2"></label>
+            <label class="ctrl-box"><span class="ctrl-top"><span>Sample Paths</span><strong id="rwPathsVal">8</strong></span><input id="rwPaths" type="range" min="3" max="15" step="1" value="8"></label>
+          </div>
+          <div id="rwChart" class="chart-wrap"></div>
+          <div id="rwMeta" class="meta-bar"></div>
         </div>
       </div>
     </section>

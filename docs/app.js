@@ -270,9 +270,40 @@ function updateChapter2() {
   const axes = buildAxes(kw, kh, pL, pR, pT, pB, linTicks(kMin, kMax, 6, 1), linTicks(0, maxD, 4, 3), 'Observed Value (x)', 'Density f̂(x)');
   document.getElementById('kdeChart').innerHTML = `<svg viewBox="0 0 ${kw} ${kh}">${axes}${rects}<path d="${kdPath}" fill="none" stroke="#38bdf8" stroke-width="2.6"/>${ctrlSvg}</svg>`;
   document.getElementById('kdeLegend').innerHTML = `<span style="color:#f472b6">Pink: Mean (${mean.toFixed(1)}) · ±3σ = [${(mean - 3 * sd).toFixed(1)}, ${(mean + 3 * sd).toFixed(1)}]</span><span style="color:#34d399">Green: Median (${median.toFixed(1)}) · ±3·MAD = [${(median - 3 * madMed).toFixed(1)}, ${(median + 3 * madMed).toFixed(1)}]</span>`;
+
+  // Box Plot (1.5*IQR Fences)
+  const loFence = q1 - 1.5 * iqr, hiFence = q3 + 1.5 * iqr;
+  const inliers = sorted.filter((v) => v >= loFence && v <= hiFence);
+  const outliers = sorted.filter((v) => v < loFence || v > hiFence);
+  const wLo = inliers.length ? inliers[0] : q1, wHi = inliers.length ? inliers[inliers.length - 1] : q3;
+  const boxW = 440, boxH = 185, bpL = 48, bpR = 16, bpT = 18, bpB = 38;
+  const bsMin = Math.min(sorted[0], loFence) - 3, bsMax = Math.max(sorted[n - 1], hiFence) + 3;
+  const bx = (v) => bpL + ((v - bsMin) / (bsMax - bsMin || 1)) * (boxW - bpL - bpR);
+  const cy = bpT + (boxH - bpT - bpB) * 0.5;
+  const bAxes = buildAxes(boxW, boxH, bpL, bpR, bpT, bpB, linTicks(bsMin, bsMax, 5, 1), [{ frac: 0.5, label: 'Sample' }], 'Value (x)', 'Box');
+  const outSvg = outliers.slice(0, 40).map((v) => `<circle cx="${bx(v).toFixed(1)}" cy="${cy.toFixed(1)}" r="3.6" fill="#f472b6"/>`).join('');
+  document.getElementById('boxPlotChart').innerHTML = `<svg viewBox="0 0 ${boxW} ${boxH}">${bAxes}<line x1="${bx(wLo)}" y1="${cy}" x2="${bx(q1)}" y2="${cy}" stroke="#94a3b8" stroke-width="2"/><line x1="${bx(q3)}" y1="${cy}" x2="${bx(wHi)}" y2="${cy}" stroke="#94a3b8" stroke-width="2"/><line x1="${bx(wLo)}" y1="${cy - 12}" x2="${bx(wLo)}" y2="${cy + 12}" stroke="#94a3b8" stroke-width="2"/><line x1="${bx(wHi)}" y1="${cy - 12}" x2="${bx(wHi)}" y2="${cy + 12}" stroke="#94a3b8" stroke-width="2"/><rect x="${bx(q1)}" y="${cy - 20}" width="${Math.max(2, bx(q3) - bx(q1))}" height="40" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2"/><line x1="${bx(median)}" y1="${cy - 20}" x2="${bx(median)}" y2="${cy + 20}" stroke="#fbbf24" stroke-width="2.5"/><line x1="${bx(mean)}" y1="${cy - 14}" x2="${bx(mean)}" y2="${cy + 14}" stroke="#f472b6" stroke-dasharray="3 2" stroke-width="1.8"/>${outSvg}</svg>`;
+  document.getElementById('boxMeta').innerHTML = `<span><strong>IQR Fences:</strong> [${loFence.toFixed(1)}, ${hiFence.toFixed(1)}]</span><span><strong>Flagged Outliers:</strong> ${outliers.length}/${n}</span>`;
+
+  // Normal Q-Q Plot
+  const normPpf = (p) => {
+    let lo = -4.5, hi = 4.5;
+    for (let it = 0; it < 22; it++) { const midZ = 0.5 * (lo + hi); if (normCdf(midZ) < p) lo = midZ; else hi = midZ; }
+    return 0.5 * (lo + hi);
+  };
+  const stepQ = Math.max(1, Math.floor(n / 60));
+  const qqPts = [];
+  for (let i = 0; i < n; i += stepQ) qqPts.push([normPpf((i + 0.5) / n), sorted[i]]);
+  const qxMin = -3.2, qxMax = 3.2, qyMin = Math.min(sorted[0], mean - 3.2 * sd), qyMax = Math.max(sorted[n - 1], mean + 3.2 * sd);
+  const qsx = (z) => bpL + ((z - qxMin) / (qxMax - qxMin)) * (boxW - bpL - bpR);
+  const qsy = (v) => boxH - bpB - ((v - qyMin) / (qyMax - qyMin || 1)) * (boxH - bpT - bpB);
+  const qDots = qqPts.map(([z, v]) => `<circle cx="${qsx(Math.max(qxMin, Math.min(qxMax, z))).toFixed(1)}" cy="${qsy(v).toFixed(1)}" r="2.8" fill="#38bdf8" opacity="0.85"/>`).join('');
+  const qAxes = buildAxes(boxW, boxH, bpL, bpR, bpT, bpB, linTicks(qxMin, qxMax, 5, 1), linTicks(qyMin, qyMax, 4, 0), 'Theoretical Normal Quantile (z)', 'Sample');
+  document.getElementById('qqPlotChart').innerHTML = `<svg viewBox="0 0 ${boxW} ${boxH}">${qAxes}<line x1="${qsx(qxMin)}" y1="${qsy(mean + qxMin * sd)}" x2="${qsx(qxMax)}" y2="${qsy(mean + qxMax * sd)}" stroke="#34d399" stroke-dasharray="4 3" stroke-width="2"/>${qDots}</svg>`;
+  document.getElementById('qqMeta').innerHTML = `<span><strong>Skewness:</strong> ${skew.toFixed(2)}</span><span class="badge ${Math.abs(skew) < 0.5 && outliers.length === 0 ? 'ok' : 'no'}">${Math.abs(skew) < 0.5 && outliers.length === 0 ? 'Close to Normal Diagonal' : 'Curved / Heavy Tail Departure'}</span>`;
 }
 
-// --- Chapter III: 14 Distributions + Axes + LLN + Exact Smooth CLT (n up to 10,000) ---
+// --- Chapter III: 18 Distributions + Axes + LLN + Exact Smooth CLT (n up to 10,000) ---
 function logGamma(z) {
   const p = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
   if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
@@ -624,7 +655,129 @@ function updateCorr() {
   document.getElementById('corrMeta').innerHTML = `<span><strong>Sample Pearson r:</strong> ${rObs.toFixed(3)}</span><span><strong>R² (Explained Var):</strong> ${(rObs * rObs * 100).toFixed(1)}%</span>`;
 }
 
+// --- Continuous Bayesian Beta-Binomial Updating (Ch 0) ---
+function updateBayesBeta() {
+  const [a0, b0] = document.getElementById('betaPrior').value.split(',').map(Number);
+  const n = Number(document.getElementById('betaN').value);
+  const kEl = document.getElementById('betaK');
+  kEl.max = String(n);
+  const k = Math.min(n, Number(kEl.value));
+  kEl.value = String(k);
+  document.getElementById('betaNVal').textContent = String(n);
+  document.getElementById('betaKVal').textContent = String(k);
+
+  const a1 = a0 + k, b1 = b0 + (n - k);
+  const betaPdf = (x, a, b) => Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - (logGamma(a) + logGamma(b) - logGamma(a + b)));
+  const xs = Array.from({ length: 120 }, (_, i) => 0.006 + (i / 119) * 0.988);
+  const priorY = xs.map((x) => betaPdf(x, a0, b0));
+  const postY = xs.map((x) => betaPdf(x, a1, b1));
+  const maxY = Math.max(...priorY, ...postY, 1.5);
+
+  const w = 960, h = 210, pL = 52, pR = 22, pT = 18, pB = 38;
+  const sx = (x) => pL + x * (w - pL - pR), sy = (y) => h - pB - (y / maxY) * (h - pT - pB);
+  const priorPath = xs.map((x, i) => `${i === 0 ? 'M' : 'L'}${sx(x).toFixed(1)},${sy(priorY[i]).toFixed(1)}`).join(' ');
+  const postPath = xs.map((x, i) => `${i === 0 ? 'M' : 'L'}${sx(x).toFixed(1)},${sy(postY[i]).toFixed(1)}`).join(' ');
+  const postMean = a1 / (a1 + b1), postSd = Math.sqrt((a1 * b1) / (((a1 + b1) ** 2) * (a1 + b1 + 1))), mle = k / n;
+  const ciLo = Math.max(0, postMean - 1.96 * postSd), ciHi = Math.min(1, postMean + 1.96 * postSd);
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(0, 1, 6, 2), linTicks(0, maxY, 4, 1), 'True Success Probability (θ)', 'Belief Density');
+
+  document.getElementById('bayesBetaChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}<path d="${priorPath}" fill="none" stroke="#94a3b8" stroke-dasharray="5 4" stroke-width="2"/><path d="${postPath} L${sx(0.994).toFixed(1)},${(h - pB).toFixed(1)} L${sx(0.006).toFixed(1)},${(h - pB).toFixed(1)} Z" fill="rgba(52,211,153,0.18)"/><path d="${postPath}" fill="none" stroke="#34d399" stroke-width="2.6"/><line x1="${sx(mle)}" y1="${pT}" x2="${sx(mle)}" y2="${h - pB}" stroke="#fbbf24" stroke-dasharray="3 3" stroke-width="1.8"/><line x1="${sx(postMean)}" y1="${pT}" x2="${sx(postMean)}" y2="${h - pB}" stroke="#38bdf8" stroke-width="2.2"/></svg>`;
+  document.getElementById('bayesBetaMeta').innerHTML = `<span style="color:#94a3b8">Dashed Prior Beta(${a0},${b0}): Mean ${(a0 / (a0 + b0)).toFixed(2)}</span><span style="color:#fbbf24">Yellow MLE (k/n): ${mle.toFixed(3)}</span><span style="color:#34d399">Posterior Beta(${a1},${b1}) Mean: ${postMean.toFixed(3)} · ~95% Credible Int: [${ciLo.toFixed(2)}, ${ciHi.toFixed(2)}]</span>`;
+}
+
+// --- Multiple Hypothesis Testing & FDR Simulator (Ch IV) ---
+let multiSeed = 107;
+function updateMultiTest() {
+  const m = Number(document.getElementById('multiM').value);
+  const pi0 = Number(document.getElementById('multiPi0').value) / 100;
+  const eff = Number(document.getElementById('multiEff').value);
+  document.getElementById('multiMVal').textContent = String(m);
+  document.getElementById('multiPi0Val').textContent = `${Math.round(pi0 * 100)}%`;
+  document.getElementById('multiEffVal').textContent = eff.toFixed(1);
+
+  const rng = mulberry32(multiSeed), nNull = Math.round(m * pi0), alpha = 0.05;
+  const tests = [];
+  for (let i = 0; i < m; i++) {
+    const isNull = i < nNull;
+    const z = (isNull ? 0 : eff) + randNorm(rng);
+    const p = Math.min(1, Math.max(1e-6, 2 * (1 - normCdf(Math.abs(z)))));
+    tests.push({ p, isNull });
+  }
+  tests.sort((a, b) => a.p - b.p);
+
+  const bonfCut = alpha / m;
+  let bhMaxIdx = -1;
+  tests.forEach((t, i) => { if (t.p <= ((i + 1) / m) * alpha) bhMaxIdx = i; });
+  const uncorrFp = tests.filter((t) => t.p <= alpha && t.isNull).length;
+  const uncorrTot = tests.filter((t) => t.p <= alpha).length;
+  const bonfTot = tests.filter((t) => t.p <= bonfCut).length;
+  const bonfFp = tests.filter((t) => t.p <= bonfCut && t.isNull).length;
+  const bhTot = bhMaxIdx + 1;
+  const bhFp = bhMaxIdx >= 0 ? tests.slice(0, bhTot).filter((t) => t.isNull).length : 0;
+
+  const w = 960, h = 220, pL = 54, pR = 22, pT = 18, pB = 38;
+  const maxP = 0.25, sx = (rank) => pL + ((rank - 0.5) / m) * (w - pL - pR), sy = (p) => h - pB - (Math.min(maxP, p) / maxP) * (h - pT - pB);
+  const bhLine = `<line x1="${sx(1).toFixed(1)}" y1="${sy(alpha / m).toFixed(1)}" x2="${sx(m).toFixed(1)}" y2="${sy(alpha).toFixed(1)}" stroke="#38bdf8" stroke-width="2"/>`;
+  const dots = tests.map((t, i) => `<circle cx="${sx(i + 1).toFixed(1)}" cy="${sy(t.p).toFixed(1)}" r="4.5" fill="${t.isNull ? '#f472b6' : '#34d399'}" stroke="#0b1020" stroke-width="1"/>`).join('');
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(1, m, Math.min(6, m), 0), linTicks(0, maxP, 5, 2), 'Sorted Hypothesis Rank (i)', 'p-Value (capped 0.25)');
+  document.getElementById('multiChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}<line x1="${pL}" y1="${sy(alpha)}" x2="${w - pR}" y2="${sy(alpha)}" stroke="#fbbf24" stroke-dasharray="5 3" stroke-width="1.8"/><line x1="${pL}" y1="${sy(bonfCut)}" x2="${w - pR}" y2="${sy(bonfCut)}" stroke="#f472b6" stroke-dasharray="3 3" stroke-width="1.8"/>${bhLine}${dots}</svg>`;
+  const fwer = (1 - (1 - alpha) ** nNull) * 100;
+  document.getElementById('multiMeta').innerHTML = `<span><strong>Null FWER P(≥1 FP):</strong> ${fwer.toFixed(0)}%</span><span style="color:#fbbf24">Uncorrected (α=0.05): ${uncorrTot} sig (${uncorrFp} FP)</span><span style="color:#f472b6">Bonferroni (α/m=${bonfCut.toFixed(4)}): ${bonfTot} sig (${bonfFp} FP)</span><span style="color:#38bdf8">BH FDR (≤5%): ${bhTot} sig (${bhFp} FP)</span>`;
+}
+
+// --- Chapter VI: Markov Chain Equilibrium & Brownian Paths ---
+function updateMarkov() {
+  const pAb = Number(document.getElementById('mcAb').value), pBa = Number(document.getElementById('mcBa').value);
+  const steps = Number(document.getElementById('mcSteps').value);
+  document.getElementById('mcAbVal').textContent = pAb.toFixed(2);
+  document.getElementById('mcBaVal').textContent = pBa.toFixed(2);
+  document.getElementById('mcStepsVal').textContent = String(steps);
+
+  let a = 1.0, b = 0.0;
+  const histA = [a], histB = [b];
+  for (let t = 1; t <= steps; t++) {
+    const na = a * (1 - pAb) + b * pBa, nb = 1 - na;
+    a = na; b = nb; histA.push(a); histB.push(b);
+  }
+  const eqA = pBa / (pAb + pBa), eqB = pAb / (pAb + pBa);
+  const w = 440, h = 195, pL = 48, pR = 16, pT = 16, pB = 38;
+  const sx = (t) => pL + (t / steps) * (w - pL - pR), sy = (p) => h - pB - p * (h - pT - pB);
+  const pathA = histA.map((v, t) => `${t === 0 ? 'M' : 'L'}${sx(t).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
+  const pathB = histB.map((v, t) => `${t === 0 ? 'M' : 'L'}${sx(t).toFixed(1)},${sy(v).toFixed(1)}`).join(' ');
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(0, steps, 5, 0), linTicks(0, 1, 5, 2), 'Time Step (t)', 'State Share');
+  document.getElementById('mcChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}<line x1="${pL}" y1="${sy(eqA)}" x2="${w - pR}" y2="${sy(eqA)}" stroke="#34d399" stroke-dasharray="4 3" stroke-width="1.3"/><line x1="${pL}" y1="${sy(eqB)}" x2="${w - pR}" y2="${sy(eqB)}" stroke="#f472b6" stroke-dasharray="4 3" stroke-width="1.3"/><path d="${pathA}" fill="none" stroke="#34d399" stroke-width="2.4"/><path d="${pathB}" fill="none" stroke="#f472b6" stroke-width="2.4"/></svg>`;
+  document.getElementById('mcMeta').innerHTML = `<span style="color:#34d399">Steady State π(Active): ${(eqA * 100).toFixed(1)}%</span><span style="color:#f472b6">Steady State π(Churned): ${(eqB * 100).toFixed(1)}%</span>`;
+}
+
+let rwSeed = 211;
+function updateRandomWalk() {
+  const mu = Number(document.getElementById('rwMu').value), sig = Number(document.getElementById('rwSig').value), nP = Number(document.getElementById('rwPaths').value);
+  document.getElementById('rwMuVal').textContent = (mu >= 0 ? '+' : '') + mu.toFixed(2);
+  document.getElementById('rwSigVal').textContent = sig.toFixed(1);
+  document.getElementById('rwPathsVal').textContent = String(nP);
+
+  const T = 36, rng = mulberry32(rwSeed), paths = [];
+  let minY = -4, maxY = 4;
+  for (let p = 0; p < nP; p++) {
+    let y = 0; const arr = [0];
+    for (let t = 1; t <= T; t++) { y += mu + sig * randNorm(rng); arr.push(y); if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    paths.push(arr);
+  }
+  minY = Math.min(minY, mu * T - 1.6 * sig * Math.sqrt(T)) - 1;
+  maxY = Math.max(maxY, mu * T + 1.6 * sig * Math.sqrt(T)) + 1;
+  const w = 440, h = 195, pL = 48, pR = 16, pT = 16, pB = 38;
+  const sx = (t) => pL + (t / T) * (w - pL - pR), sy = (y) => h - pB - ((y - minY) / (maxY - minY || 1)) * (h - pT - pB);
+  const cols = ['#38bdf8', '#34d399', '#fbbf24', '#a78bfa', '#f472b6', '#fb7185', '#22d3ee'];
+  const pSvg = paths.map((arr, idx) => `<path d="${arr.map((v, t) => `${t === 0 ? 'M' : 'L'}${sx(t).toFixed(1)},${sy(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${cols[idx % cols.length]}" stroke-width="1.6" opacity="0.82"/>`).join('');
+  const upEnv = Array.from({ length: T + 1 }, (_, t) => `${t === 0 ? 'M' : 'L'}${sx(t).toFixed(1)},${sy(mu * t + sig * Math.sqrt(t)).toFixed(1)}`).join(' ');
+  const loEnv = Array.from({ length: T + 1 }, (_, t) => `${t === 0 ? 'M' : 'L'}${sx(t).toFixed(1)},${sy(mu * t - sig * Math.sqrt(t)).toFixed(1)}`).join(' ');
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(0, T, 5, 0), linTicks(minY, maxY, 5, 1), 'Time Step (t)', 'Process Value X(t)');
+  document.getElementById('rwChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}${pSvg}<path d="${upEnv}" fill="none" stroke="#fff" stroke-dasharray="4 3" stroke-width="1.4"/><path d="${loEnv}" fill="none" stroke="#fff" stroke-dasharray="4 3" stroke-width="1.4"/></svg>`;
+  document.getElementById('rwMeta').innerHTML = `<span><strong>E[X(T)]:</strong> ${(mu * T).toFixed(1)}</span><span><strong>SD[X(T)] = σ√T:</strong> ±${(sig * Math.sqrt(T)).toFixed(1)}</span>`;
+}
+
 ['pAInput', 'pBInput', 'mutExclChk', 'byPriorInput', 'bySensInput', 'byFprInput', 'cntNInput', 'cntRInput'].forEach((id) => document.getElementById(id).addEventListener('input', updateProbLab));
+['betaPrior', 'betaN', 'betaK'].forEach((id) => document.getElementById(id).addEventListener('input', updateBayesBeta));
 document.getElementById('trueMeanInput').addEventListener('input', updateSampling);
 document.getElementById('sampNInput').addEventListener('input', updateSampling);
 document.getElementById('btnResample').addEventListener('click', () => { sampSeed += 7; updateSampling(); });
@@ -642,14 +795,20 @@ document.getElementById('cltLockAxis').addEventListener('change', updateClt);
 ['thrInput', 'effInput', 'pwrNInput'].forEach((id) => document.getElementById(id).addEventListener('input', updatePower));
 ['abAInput', 'abBInput'].forEach((id) => document.getElementById(id).addEventListener('input', updateAb));
 ['pvalZ', 'pvalAlpha', 'pvalTail'].forEach((id) => document.getElementById(id).addEventListener('input', updatePval));
+['multiM', 'multiPi0', 'multiEff'].forEach((id) => document.getElementById(id).addEventListener('input', updateMultiTest));
+document.getElementById('btnMultiRerun').addEventListener('click', () => { multiSeed += 17; updateMultiTest(); });
 document.getElementById('ciConf').addEventListener('change', updateCi);
 document.getElementById('ciNInput').addEventListener('input', updateCi);
 document.getElementById('btnCiRedraw').addEventListener('click', () => { ciSeed += 19; updateCi(); });
 ['anA', 'anB', 'anC', 'anS'].forEach((id) => document.getElementById(id).addEventListener('input', updateAnova));
 ['chiT', 'chiC'].forEach((id) => document.getElementById(id).addEventListener('input', updateChi));
 ['corrR', 'corrOutChk'].forEach((id) => document.getElementById(id).addEventListener('input', updateCorr));
+['mcAb', 'mcBa', 'mcSteps'].forEach((id) => document.getElementById(id).addEventListener('input', updateMarkov));
+['rwMu', 'rwSig', 'rwPaths'].forEach((id) => document.getElementById(id).addEventListener('input', updateRandomWalk));
+document.getElementById('btnRwRerun').addEventListener('click', () => { rwSeed += 23; updateRandomWalk(); });
 
 updateProbLab();
+updateBayesBeta();
 updateSampling();
 updateSimpson();
 updateSurveyCalc();
@@ -660,7 +819,10 @@ updateClt();
 updatePower();
 updateAb();
 updatePval();
+updateMultiTest();
 updateCi();
 updateAnova();
 updateChi();
 updateCorr();
+updateMarkov();
+updateRandomWalk();
