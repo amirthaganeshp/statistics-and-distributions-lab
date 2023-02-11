@@ -24,6 +24,11 @@ function normCdf(z) {
   const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
   return z > 0 ? 1 - p : p;
 }
+function normPpf(p) {
+  let lo = -4.5, hi = 4.5;
+  for (let it = 0; it < 22; it++) { const midZ = 0.5 * (lo + hi); if (normCdf(midZ) < p) lo = midZ; else hi = midZ; }
+  return 0.5 * (lo + hi);
+}
 function renderBarList(elId, items, maxVal) {
   document.getElementById(elId).innerHTML = items.map((it) => `
     <div>
@@ -286,11 +291,6 @@ function updateChapter2() {
   document.getElementById('boxMeta').innerHTML = `<span><strong>IQR Fences:</strong> [${loFence.toFixed(1)}, ${hiFence.toFixed(1)}]</span><span><strong>Flagged Outliers:</strong> ${outliers.length}/${n}</span>`;
 
   // Normal Q-Q Plot
-  const normPpf = (p) => {
-    let lo = -4.5, hi = 4.5;
-    for (let it = 0; it < 22; it++) { const midZ = 0.5 * (lo + hi); if (normCdf(midZ) < p) lo = midZ; else hi = midZ; }
-    return 0.5 * (lo + hi);
-  };
   const stepQ = Math.max(1, Math.floor(n / 60));
   const qqPts = [];
   for (let i = 0; i < n; i += stepQ) qqPts.push([normPpf((i + 0.5) / n), sorted[i]]);
@@ -776,6 +776,116 @@ function updateRandomWalk() {
   document.getElementById('rwMeta').innerHTML = `<span><strong>E[X(T)]:</strong> ${(mu * T).toFixed(1)}</span><span><strong>SD[X(T)] = σ√T:</strong> ±${(sig * Math.sqrt(T)).toFixed(1)}</span>`;
 }
 
+// --- OLS 4-Test LINE Diagnostics (Linearity, Independence, Normality, Equal Variance) ---
+let lineSeed = 313;
+function updateLineDiagnostics() {
+  const mode = document.getElementById('lineMode').value;
+  const sev = Number(document.getElementById('lineSev').value);
+  document.getElementById('lineSevVal').textContent = `${sev.toFixed(1)}×`;
+
+  const n = 56, rng = mulberry32(lineSeed);
+  const xs = [], ys = [];
+  let prevErr = 0;
+  for (let i = 0; i < n; i++) {
+    const x = 1 + (i / (n - 1)) * 9;
+    const base = 3 + 1.8 * x;
+    let y = base;
+    if (mode === 'valid') y += 1.4 * randNorm(rng);
+    else if (mode === 'nonlin') y += sev * 0.48 * ((x - 5.5) ** 2 - 6.75) + 0.9 * randNorm(rng);
+    else if (mode === 'autocorr') { const rho = Math.min(0.92, 0.45 * sev + 0.25); prevErr = rho * prevErr + Math.sqrt(1 - rho * rho) * 1.9 * randNorm(rng); y += prevErr; }
+    else if (mode === 'nonnorm') { const eExp = (-Math.log(Math.max(1e-9, rng())) - 1) * (1.8 * sev); y += eExp; }
+    else if (mode === 'hetero') y += (0.25 + sev * 0.36 * (x - 1)) * randNorm(rng);
+    xs.push(x); ys.push(y);
+  }
+
+  const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+  const sxx = xs.reduce((s, x) => s + (x - mx) ** 2, 0);
+  const b1 = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0) / (sxx || 1), b0 = my - b1 * mx;
+  const yhat = xs.map((x) => b0 + b1 * x);
+  const res = ys.map((y, i) => y - yhat[i]);
+  const sdR = Math.sqrt(res.reduce((s, r) => s + r * r, 0) / (n - 2)) || 1;
+  const stdR = res.map((r) => r / sdR);
+
+  // L-test: Quadratic fit R^2 on residuals vs x (rainbow/curvature score)
+  const xm = yhat.reduce((a, b) => a + b, 0) / n;
+  const xc = yhat.map((v) => v - xm), xc2 = xc.map((v) => v * v);
+  const mx2 = xc2.reduce((a, b) => a + b, 0) / n;
+  const covQ = xc2.reduce((s, v, i) => s + (v - mx2) * res[i], 0);
+  const varX2 = xc2.reduce((s, v) => s + (v - mx2) ** 2, 0) || 1;
+  const ssRes = res.reduce((s, r) => s + r * r, 0) || 1;
+  const quadR2 = Math.min(0.99, (covQ * covQ) / (varX2 * ssRes));
+  const passL = quadR2 < 0.14;
+
+  // I-test: Durbin-Watson DW = sum((e_t - e_{t-1})^2) / sum(e_t^2)
+  let diffSq = 0;
+  for (let i = 1; i < n; i++) diffSq += (res[i] - res[i - 1]) ** 2;
+  const dw = diffSq / ssRes;
+  const passI = dw >= 1.45 && dw <= 2.55;
+
+  // N-test: Jarque-Bera statistic on standardized residuals (chi2 df=2 crit=5.99)
+  const skewR = stdR.reduce((s, z) => s + z ** 3, 0) / n;
+  const kurtR = stdR.reduce((s, z) => s + z ** 4, 0) / n - 3;
+  const jb = (n / 6) * (skewR * skewR + 0.25 * kurtR * kurtR);
+  const passN = jb < 5.99;
+
+  // E-test: Breusch-Pagan R^2 of e_i^2 regressed on y_hat_i (n*R^2 ~ chi2 df=1, crit 3.84)
+  const e2 = res.map((r) => r * r), me2 = e2.reduce((a, b) => a + b, 0) / n;
+  const covBp = xc.reduce((s, v, i) => s + v * (e2[i] - me2), 0);
+  const varXc = xc.reduce((s, v) => s + v * v, 0) || 1;
+  const varE2 = e2.reduce((s, v) => s + (v - me2) ** 2, 0) || 1;
+  const bpLm = n * ((covBp * covBp) / (varXc * varE2));
+  const passE = bpLm < 3.84;
+
+  const badge = (ok, title, stat, test) => `<div class="f-card" style="border-left:4px solid ${ok ? '#34d399' : '#f472b6'}"><div class="f-name">${title}</div><div class="f-val" style="color:${ok ? '#34d399' : '#f472b6'}">${ok ? 'PASS ✓' : 'FAIL ✗'} · ${stat}</div><code>${test}</code></div>`;
+  document.getElementById('lineVerdicts').innerHTML =
+    badge(passL, 'L · Linearity', `Curv R²=${(quadR2 * 100).toFixed(1)}%`, 'Test: Residuals vs Fitted / RESET') +
+    badge(passI, 'I · Independence', `DW = ${dw.toFixed(2)}`, 'Test: Durbin–Watson (Ideal ≈ 2.0)') +
+    badge(passN, 'N · Normality', `JB = ${jb.toFixed(2)}`, 'Test: Shapiro–Wilk / Jarque–Bera (<5.99)') +
+    badge(passE, 'E · Equal Variance', `BP LM = ${bpLm.toFixed(2)}`, 'Test: Breusch–Pagan (<3.84)');
+
+  const w = 440, h = 180, pL = 48, pR = 14, pT = 14, pB = 38;
+  const yhMin = Math.min(...yhat) - 0.5, yhMax = Math.max(...yhat) + 0.5;
+  const rMaxAbs = Math.max(2.5, ...res.map(Math.abs)) * 1.1;
+
+  // Chart L: Residuals vs Fitted + binned smooth trend
+  const lx = (v) => pL + ((v - yhMin) / (yhMax - yhMin || 1)) * (w - pL - pR);
+  const ly = (r) => h - pB - ((r + rMaxAbs) / (2 * rMaxAbs)) * (h - pT - pB);
+  const lDots = yhat.map((yh, i) => `<circle cx="${lx(yh).toFixed(1)}" cy="${ly(res[i]).toFixed(1)}" r="3.2" fill="${passL ? '#38bdf8' : '#f472b6'}" opacity="0.82"/>`).join('');
+  const cQ = covQ / varX2;
+  const lCurve = Array.from({ length: 24 }, (_, j) => {
+    const yh = yhMin + (j / 23) * (yhMax - yhMin), d = yh - xm;
+    return `${j === 0 ? 'M' : 'L'}${lx(yh).toFixed(1)},${ly(cQ * (d * d - mx2)).toFixed(1)}`;
+  }).join(' ');
+  const lAxes = buildAxes(w, h, pL, pR, pT, pB, linTicks(yhMin, yhMax, 5, 1), linTicks(-rMaxAbs, rMaxAbs, 5, 1), 'Fitted Value (ŷ)', 'Residual (e)');
+  document.getElementById('lineChartL').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${lAxes}<line x1="${pL}" y1="${ly(0)}" x2="${w - pR}" y2="${ly(0)}" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.4"/><path d="${lCurve}" fill="none" stroke="#fbbf24" stroke-width="2"/>${lDots}</svg>`;
+
+  // Chart I: Residuals vs Order t
+  const ix = (i) => pL + (i / (n - 1)) * (w - pL - pR);
+  const iPath = res.map((r, i) => `${i === 0 ? 'M' : 'L'}${ix(i).toFixed(1)},${ly(r).toFixed(1)}`).join(' ');
+  const iDots = res.map((r, i) => `<circle cx="${ix(i).toFixed(1)}" cy="${ly(r).toFixed(1)}" r="2.7" fill="${passI ? '#34d399' : '#f472b6'}"/>`).join('');
+  const iAxes = buildAxes(w, h, pL, pR, pT, pB, linTicks(1, n, 5, 0), linTicks(-rMaxAbs, rMaxAbs, 5, 1), 'Observation Order (t)', 'Residual (e_t)');
+  document.getElementById('lineChartI').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${iAxes}<line x1="${pL}" y1="${ly(0)}" x2="${w - pR}" y2="${ly(0)}" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.4"/><path d="${iPath}" fill="none" stroke="${passI ? '#34d399' : '#f472b6'}" stroke-width="1.6" opacity="0.75"/>${iDots}</svg>`;
+
+  // Chart N: Normal Q-Q on standardized residuals
+  const sortedStd = [...stdR].sort((a, b) => a - b);
+  const qMinZ = -2.6, qMaxZ = 2.6, zMin = Math.min(-2.8, sortedStd[0] - 0.3), zMax = Math.max(2.8, sortedStd[n - 1] + 0.3);
+  const qx = (z) => pL + ((z - qMinZ) / (qMaxZ - qMinZ)) * (w - pL - pR);
+  const qy = (v) => h - pB - ((v - zMin) / (zMax - zMin || 1)) * (h - pT - pB);
+  const qqDots = sortedStd.map((v, i) => `<circle cx="${qx(Math.max(qMinZ, Math.min(qMaxZ, normPpf((i + 0.5) / n)))).toFixed(1)}" cy="${qy(v).toFixed(1)}" r="3" fill="${passN ? '#38bdf8' : '#f472b6'}" opacity="0.85"/>`).join('');
+  const nAxes = buildAxes(w, h, pL, pR, pT, pB, linTicks(qMinZ, qMaxZ, 5, 1), linTicks(zMin, zMax, 5, 1), 'Theoretical Normal (z)', 'Std Resid');
+  document.getElementById('lineChartN').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${nAxes}<line x1="${qx(-2.5)}" y1="${qy(-2.5)}" x2="${qx(2.5)}" y2="${qy(2.5)}" stroke="#34d399" stroke-dasharray="4 3" stroke-width="1.8"/>${qqDots}</svg>`;
+
+  // Chart E: Scale-Location sqrt(|stdR|) vs Fitted yhat
+  const sqAbs = stdR.map((z) => Math.sqrt(Math.abs(z)));
+  const eMax = Math.max(1.8, ...sqAbs) * 1.1;
+  const ey = (v) => h - pB - (v / eMax) * (h - pT - pB);
+  const ms = sqAbs.reduce((a, b) => a + b, 0) / n;
+  const slSlope = xc.reduce((s, d, i) => s + d * (sqAbs[i] - ms), 0) / varXc;
+  const eDots = yhat.map((yh, i) => `<circle cx="${lx(yh).toFixed(1)}" cy="${ey(sqAbs[i]).toFixed(1)}" r="3.2" fill="${passE ? '#38bdf8' : '#f472b6'}" opacity="0.82"/>`).join('');
+  const eAxes = buildAxes(w, h, pL, pR, pT, pB, linTicks(yhMin, yhMax, 5, 1), linTicks(0, eMax, 4, 1), 'Fitted Value (ŷ)', '√|Std Resid|');
+  document.getElementById('lineChartE').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${eAxes}<line x1="${lx(yhMin)}" y1="${ey(ms + slSlope * (yhMin - xm))}" x2="${lx(yhMax)}" y2="${ey(ms + slSlope * (yhMax - xm))}" stroke="#fbbf24" stroke-width="2"/>${eDots}</svg>`;
+}
+
 ['pAInput', 'pBInput', 'mutExclChk', 'byPriorInput', 'bySensInput', 'byFprInput', 'cntNInput', 'cntRInput'].forEach((id) => document.getElementById(id).addEventListener('input', updateProbLab));
 ['betaPrior', 'betaN', 'betaK'].forEach((id) => document.getElementById(id).addEventListener('input', updateBayesBeta));
 document.getElementById('trueMeanInput').addEventListener('input', updateSampling);
@@ -803,6 +913,8 @@ document.getElementById('btnCiRedraw').addEventListener('click', () => { ciSeed 
 ['anA', 'anB', 'anC', 'anS'].forEach((id) => document.getElementById(id).addEventListener('input', updateAnova));
 ['chiT', 'chiC'].forEach((id) => document.getElementById(id).addEventListener('input', updateChi));
 ['corrR', 'corrOutChk'].forEach((id) => document.getElementById(id).addEventListener('input', updateCorr));
+['lineMode', 'lineSev'].forEach((id) => document.getElementById(id).addEventListener('input', updateLineDiagnostics));
+document.getElementById('btnLineRerun').addEventListener('click', () => { lineSeed += 29; updateLineDiagnostics(); });
 ['mcAb', 'mcBa', 'mcSteps'].forEach((id) => document.getElementById(id).addEventListener('input', updateMarkov));
 ['rwMu', 'rwSig', 'rwPaths'].forEach((id) => document.getElementById(id).addEventListener('input', updateRandomWalk));
 document.getElementById('btnRwRerun').addEventListener('click', () => { rwSeed += 23; updateRandomWalk(); });
@@ -824,5 +936,6 @@ updateCi();
 updateAnova();
 updateChi();
 updateCorr();
+updateLineDiagnostics();
 updateMarkov();
 updateRandomWalk();

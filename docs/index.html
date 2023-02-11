@@ -509,6 +509,49 @@
           <div id="corrMeta" class="meta-bar"></div>
         </div>
       </div>
+
+      <div class="sub-box" style="margin-top:16px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <h3>5. Linear Regression Assumptions: The 4 <code>LINE</code> Diagnostic Tests</h3>
+          <button id="btnLineRerun" type="button" class="btn-outline">↻ Resample Errors</button>
+        </div>
+        <p class="muted" style="margin:0 0 10px;">Reliable OLS slopes, <code>p</code>-values &amp; prediction intervals require <strong>L</strong>inearity, <strong>I</strong>ndependence, <strong>N</strong>ormality, and <strong>E</strong>qual Variance (Homoscedasticity). Switch scenarios below to watch each residual plot &amp; diagnostic test fail on cue:</p>
+        <div class="controls-grid" style="margin-bottom:10px;">
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Regression Diagnostic Scenario</span></span>
+            <select id="lineMode">
+              <option value="valid" selected>All 4 LINE Pass (Clean OLS Noise)</option>
+              <option value="nonlin">Fail L — Non-Linearity (Quadratic U-Curve)</option>
+              <option value="autocorr">Fail I — Non-Independence (Autocorrelated AR1)</option>
+              <option value="nonnorm">Fail N — Non-Normality (Right-Skewed Residuals)</option>
+              <option value="hetero">Fail E — Heteroscedasticity (Fan / Cone Variance)</option>
+            </select>
+          </label>
+          <label class="ctrl-box">
+            <span class="ctrl-top"><span>Violation Severity</span><strong id="lineSevVal">1.0×</strong></span>
+            <input id="lineSev" type="range" min="0.2" max="2.0" step="0.1" value="1.0">
+          </label>
+        </div>
+        <div id="lineVerdicts" class="formula-grid" style="margin-bottom:12px;"></div>
+        <div class="two-col">
+          <div class="sub-box">
+            <h3 style="font-size:0.9rem;">L · Residuals vs Fitted ŷ (Should Look Flat)</h3>
+            <div id="lineChartL" class="chart-wrap"></div>
+          </div>
+          <div class="sub-box">
+            <h3 style="font-size:0.9rem;">I · Residuals vs Order t (Durbin–Watson ≈ 2)</h3>
+            <div id="lineChartI" class="chart-wrap"></div>
+          </div>
+          <div class="sub-box">
+            <h3 style="font-size:0.9rem;">N · Normal Q–Q Plot (Should Hug Diagonal)</h3>
+            <div id="lineChartN" class="chart-wrap"></div>
+          </div>
+          <div class="sub-box">
+            <h3 style="font-size:0.9rem;">E · Scale–Location √|Std Resid| vs ŷ (Flat Band)</h3>
+            <div id="lineChartE" class="chart-wrap"></div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Chapter VI-Interactive: Stochastic Processes -->
