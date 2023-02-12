@@ -38,8 +38,10 @@
         <a href="#ch1">I. Sampling &amp; Survey Size</a>
         <a href="#ch2">II. Box, Q-Q &amp; KDE</a>
         <a href="#ch3">III. 18 Distributions &amp; CLT</a>
-        <a href="#ch4">IV. Type I/II, p-Value &amp; FDR</a>
+        <a href="#ch4">IV. Type I/II &amp; p-Value</a>
+        <a href="#multiTestBox">IVb. Multiple Testing &amp; FDR</a>
         <a href="#ch5">V. CI, ANOVA, Chi² &amp; Corr</a>
+        <a href="#lineTestBox">Vb. OLS LINE 4 Tests</a>
         <a href="#ch5b">VI. Markov &amp; Brownian</a>
         <a href="#ch6">Markdown + SciPy Guides</a>
       </div>
@@ -70,7 +72,10 @@
             <a class="track-chip" href="#ch2">Descriptive · Skew · Control Limits</a>
             <a class="track-chip" href="#ch3">Bridge: LLN &amp; CLT (to n=10k)</a>
             <a class="track-chip" href="#ch4">Hypothesis Tests · Power</a>
-            <a class="track-chip" href="#ch5">CIs · Chi² · ANOVA · Correlation</a>
+            <a class="track-chip" href="#multiTestBox">Multiple Testing · FDR</a>
+            <a class="track-chip" href="#ch5">CIs · Chi² · ANOVA</a>
+            <a class="track-chip" href="#lineTestBox">OLS LINE 4-Tests</a>
+            <a class="track-chip" href="#ch5b">Markov · Brownian</a>
           </div>
         </div>
       </div>
@@ -131,7 +136,7 @@
         </div>
       </div>
 
-      <div class="sub-box" style="margin-top:14px;">
+      <div id="multiTestBox" class="sub-box" style="margin-top:14px;">
         <div class="row-between" style="margin-bottom:6px;">
           <h3>Continuous Bayesian Learning: Prior Curve × Binomial Evidence → Posterior Curve</h3>
           <span class="muted">Watches a Beta Prior belief <code>Beta(α₀, β₀)</code> sharpen into <code>Beta(α₀ + k, β₀ + n − k)</code> as <code>k</code> successes in <code>n</code> trials arrive.</span>
@@ -190,7 +195,7 @@
         </div>
       </div>
 
-      <div class="sub-box" style="margin-top:14px;">
+      <div id="multiTestBox" class="sub-box" style="margin-top:14px;">
         <div class="row-between" style="margin-bottom:6px;">
           <h3>Survey Sample Size Calculator (Finite Population Corrected)</h3>
           <span class="muted">Cochran Formula: <code>n₀ = z²·p(1−p)/e²</code> → Finite Pop: <code>n = n₀ / (1 + (n₀−1)/N)</code></span>
@@ -403,7 +408,7 @@
         </div>
       </div>
 
-      <div class="sub-box" style="margin-top:14px;">
+      <div id="multiTestBox" class="sub-box" style="margin-top:14px;">
         <div class="row-between" style="margin-bottom:6px;">
           <h3>What Are <code>z_obs</code>, Alpha (<code>α</code>) &amp; <code>p</code>-Value? Interactive Significance Explorer</h3>
           <span class="muted">Slide <code>z_obs</code> or change <code>α</code> to see when evidence enters the amber rejection zone!</span>
@@ -428,7 +433,7 @@
         <div id="pvalMeta" class="meta-bar"></div>
       </div>
 
-      <div class="sub-box" style="margin-top:14px;">
+      <div id="multiTestBox" class="sub-box" style="margin-top:14px;">
         <div class="row-between" style="margin-bottom:6px;">
           <h3>Multiple Testing Trap &amp; Correction (Bonferroni vs Benjamini–Hochberg FDR)</h3>
           <button id="btnMultiRerun" type="button" class="btn-outline">↻ Resimulate m Tests</button>
@@ -510,12 +515,12 @@
         </div>
       </div>
 
-      <div class="sub-box" style="margin-top:16px;">
+      <div id="lineTestBox" class="sub-box" style="margin-top:16px;">
         <div class="row-between" style="margin-bottom:6px;">
           <h3>5. Linear Regression Assumptions: The 4 <code>LINE</code> Diagnostic Tests</h3>
           <button id="btnLineRerun" type="button" class="btn-outline">↻ Resample Errors</button>
         </div>
-        <p class="muted" style="margin:0 0 10px;">Reliable OLS slopes, <code>p</code>-values &amp; prediction intervals require <strong>L</strong>inearity, <strong>I</strong>ndependence, <strong>N</strong>ormality, and <strong>E</strong>qual Variance (Homoscedasticity). Switch scenarios below to watch each residual plot &amp; diagnostic test fail on cue:</p>
+        <p class="muted" style="margin:0 0 10px;">Reliable OLS slopes, <code>p</code>-values &amp; prediction intervals require <strong>L</strong>inearity, <strong>I</strong>ndependence, <strong>N</strong>ormality, and <strong>E</strong>qual Variance (Homoscedasticity). Switch scenarios below to see what each test checks and how failures show up:</p>
         <div class="controls-grid" style="margin-bottom:10px;">
           <label class="ctrl-box">
             <span class="ctrl-top"><span>Regression Diagnostic Scenario</span></span>
@@ -535,19 +540,23 @@
         <div id="lineVerdicts" class="formula-grid" style="margin-bottom:12px;"></div>
         <div class="two-col">
           <div class="sub-box">
-            <h3 style="font-size:0.9rem;">L · Residuals vs Fitted ŷ (Should Look Flat)</h3>
+            <h3 style="font-size:0.9rem;">L · Residuals vs Fitted ŷ (RESET / Curvature Test)</h3>
+            <p class="muted" style="margin:0 0 6px;"><strong>Tests:</strong> Straight-line fit (H₀: 0 curve). <strong>How:</strong> Fits a curve (ŷ²) to leftover errors — U-shapes fail!</p>
             <div id="lineChartL" class="chart-wrap"></div>
           </div>
           <div class="sub-box">
-            <h3 style="font-size:0.9rem;">I · Residuals vs Order t (Durbin–Watson ≈ 2)</h3>
+            <h3 style="font-size:0.9rem;">I · Residuals vs Order t (Durbin–Watson Test)</h3>
+            <p class="muted" style="margin:0 0 6px;"><strong>Tests:</strong> Errors don't echo over time (H₀: ρ₁ = 0). <strong>How:</strong> Compares adjacent jumps Σ(eₜ−eₜ₋₁)²/Σeₜ²; smooth waves drive DW &lt; 1.45.</p>
             <div id="lineChartI" class="chart-wrap"></div>
           </div>
           <div class="sub-box">
-            <h3 style="font-size:0.9rem;">N · Normal Q–Q Plot (Should Hug Diagonal)</h3>
+            <h3 style="font-size:0.9rem;">N · Normal Q–Q Plot (Shapiro–Wilk / Jarque–Bera)</h3>
+            <p class="muted" style="margin:0 0 6px;"><strong>Tests:</strong> Bell-curve residuals (H₀: Normal). <strong>How:</strong> Compares sorted errors to Normal quantiles &amp; combines Skew² + Kurtosis² (JB &lt; 5.99 passes).</p>
             <div id="lineChartN" class="chart-wrap"></div>
           </div>
           <div class="sub-box">
-            <h3 style="font-size:0.9rem;">E · Scale–Location √|Std Resid| vs ŷ (Flat Band)</h3>
+            <h3 style="font-size:0.9rem;">E · Scale–Location √|Std Resid| vs ŷ (Breusch–Pagan)</h3>
+            <p class="muted" style="margin:0 0 6px;"><strong>Tests:</strong> Even noise width everywhere (H₀: Homoscedastic). <strong>How:</strong> Regresses squared errors e² on ŷ — a widening fan pushes LM ≥ 3.84.</p>
             <div id="lineChartE" class="chart-wrap"></div>
           </div>
         </div>

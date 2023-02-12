@@ -836,12 +836,12 @@ function updateLineDiagnostics() {
   const bpLm = n * ((covBp * covBp) / (varXc * varE2));
   const passE = bpLm < 3.84;
 
-  const badge = (ok, title, stat, test) => `<div class="f-card" style="border-left:4px solid ${ok ? '#34d399' : '#f472b6'}"><div class="f-name">${title}</div><div class="f-val" style="color:${ok ? '#34d399' : '#f472b6'}">${ok ? 'PASS ✓' : 'FAIL ✗'} · ${stat}</div><code>${test}</code></div>`;
+  const badge = (ok, title, stat, meaning, test) => `<div class="f-card" style="border-left:4px solid ${ok ? '#34d399' : '#f472b6'}"><div class="f-name">${title}</div><div class="f-val" style="color:${ok ? '#34d399' : '#f472b6'}">${ok ? 'PASS ✓' : 'FAIL ✗'} · ${stat}</div><div class="muted" style="font-size:11.5px;margin-bottom:4px;">${meaning}</div><code>${test}</code></div>`;
   document.getElementById('lineVerdicts').innerHTML =
-    badge(passL, 'L · Linearity', `Curv R²=${(quadR2 * 100).toFixed(1)}%`, 'Test: Residuals vs Fitted / RESET') +
-    badge(passI, 'I · Independence', `DW = ${dw.toFixed(2)}`, 'Test: Durbin–Watson (Ideal ≈ 2.0)') +
-    badge(passN, 'N · Normality', `JB = ${jb.toFixed(2)}`, 'Test: Shapiro–Wilk / Jarque–Bera (<5.99)') +
-    badge(passE, 'E · Equal Variance', `BP LM = ${bpLm.toFixed(2)}`, 'Test: Breusch–Pagan (<3.84)');
+    badge(passL, 'L · Linearity', `Curv R²=${(quadR2 * 100).toFixed(1)}%`, 'Checks if leftover error forms a curve instead of random cloud around 0.', 'RESET / Curvature R² < 14%') +
+    badge(passI, 'I · Independence', `DW = ${dw.toFixed(2)}`, 'Checks if consecutive errors echo step-to-step rather than resetting randomly.', 'Durbin–Watson: 1.45 ≤ DW ≤ 2.55') +
+    badge(passN, 'N · Normality', `JB = ${jb.toFixed(2)}`, 'Checks if residuals follow a symmetric bell curve (skew & tail thickness).', 'Jarque–Bera JB < 5.99 (p ≥ 0.05)') +
+    badge(passE, 'E · Equal Variance', `BP LM = ${bpLm.toFixed(2)}`, 'Checks if error spread stays even across ŷ rather than fanning out.', 'Breusch–Pagan LM < 3.84 (p ≥ 0.05)');
 
   const w = 440, h = 180, pL = 48, pR = 14, pT = 14, pB = 38;
   const yhMin = Math.min(...yhat) - 0.5, yhMax = Math.max(...yhat) + 0.5;
