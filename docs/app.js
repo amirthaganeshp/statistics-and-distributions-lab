@@ -919,6 +919,95 @@ document.getElementById('btnLineRerun').addEventListener('click', () => { lineSe
 ['rwMu', 'rwSig', 'rwPaths'].forEach((id) => document.getElementById(id).addEventListener('input', updateRandomWalk));
 document.getElementById('btnRwRerun').addEventListener('click', () => { rwSeed += 23; updateRandomWalk(); });
 
+// --- Chapter V: Non-Parametric Bootstrap CI & Permutation Test ---
+let resampSeed = 401;
+function updateResampling() {
+  const statMode = document.getElementById('bootStat').value;
+  const distMode = document.getElementById('bootDist').value;
+  const B = Number(document.getElementById('bootB').value);
+  document.getElementById('bootBVal').textContent = B.toLocaleString();
+
+  const n = 36, rng = mulberry32(resampSeed), sample = [];
+  for (let i = 0; i < n; i++) {
+    if (distMode === 'skew') sample.push(15 + (-Math.log(Math.max(1e-9, rng()))) * 24);
+    else if (distMode === 'outlier') sample.push(i === 0 ? 185 : 35 + 8 * randNorm(rng));
+    else sample.push(40 + 10 * randNorm(rng));
+  }
+  const calcStat = (arr) => {
+    if (statMode === 'mean') return arr.reduce((a, b) => a + b, 0) / arr.length;
+    const s = [...arr].sort((a, b) => a - b); const m = Math.floor(s.length / 2);
+    return s.length % 2 === 1 ? s[m] : 0.5 * (s[m - 1] + s[m]);
+  };
+  const obsStat = calcStat(sample), sMean = sample.reduce((a, b) => a + b, 0) / n;
+  const sSd = Math.sqrt(sample.reduce((s, v) => s + (v - sMean) ** 2, 0) / (n - 1));
+  const paramLo = obsStat - 1.96 * (sSd / Math.sqrt(n)), paramHi = obsStat + 1.96 * (sSd / Math.sqrt(n));
+
+  const bootVals = [];
+  for (let b = 0; b < B; b++) {
+    const resamp = Array.from({ length: n }, () => sample[Math.floor(rng() * n)]);
+    bootVals.push(calcStat(resamp));
+  }
+  bootVals.sort((a, b) => a - b);
+  const ciLo = bootVals[Math.floor(0.025 * B)], ciHi = bootVals[Math.min(B - 1, Math.floor(0.975 * B))];
+
+  const w = 440, h = 185, pL = 48, pR = 14, pT = 16, pB = 38;
+  const bMin = Math.min(bootVals[0], paramLo) - 1, bMax = Math.max(bootVals[B - 1], paramHi) + 1;
+  const bins = 22, binW = (bMax - bMin) / bins || 1, cnts = Array(bins).fill(0);
+  bootVals.forEach((v) => cnts[Math.min(bins - 1, Math.max(0, Math.floor((v - bMin) / binW)))]++);
+  const maxC = Math.max(...cnts, 1);
+  const sx = (v) => pL + ((v - bMin) / (bMax - bMin || 1)) * (w - pL - pR), sy = (c) => h - pB - (c / maxC) * (h - pT - pB);
+  const bars = cnts.map((c, i) => {
+    const midV = bMin + (i + 0.5) * binW, inCi = midV >= ciLo && midV <= ciHi;
+    const rx = sx(bMin + i * binW), rw = Math.max(2, sx(bMin + (i + 1) * binW) - rx - 1), ry = sy(c);
+    return `<rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${rw.toFixed(1)}" height="${(h - pB - ry).toFixed(1)}" fill="${inCi ? 'rgba(52,211,153,0.72)' : 'rgba(148,163,184,0.35)'}" rx="2"/>`;
+  }).join('');
+  const axes = buildAxes(w, h, pL, pR, pT, pB, linTicks(bMin, bMax, 5, 1), linTicks(0, maxC, 4, 0), `Bootstrap ${statMode === 'mean' ? 'Mean' : 'Median'} (θ*)`, 'Freq');
+  const normLines = statMode === 'mean' ? `<line x1="${sx(paramLo)}" y1="${pT}" x2="${sx(paramLo)}" y2="${h - pB}" stroke="#f472b6" stroke-dasharray="3 3" stroke-width="1.6"/><line x1="${sx(paramHi)}" y1="${pT}" x2="${sx(paramHi)}" y2="${h - pB}" stroke="#f472b6" stroke-dasharray="3 3" stroke-width="1.6"/>` : '';
+  document.getElementById('bootChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}${bars}${normLines}<line x1="${sx(ciLo)}" y1="${pT}" x2="${sx(ciLo)}" y2="${h - pB}" stroke="#34d399" stroke-width="2"/><line x1="${sx(ciHi)}" y1="${pT}" x2="${sx(ciHi)}" y2="${h - pB}" stroke="#34d399" stroke-width="2"/><line x1="${sx(obsStat)}" y1="${pT}" x2="${sx(obsStat)}" y2="${h - pB}" stroke="#fbbf24" stroke-width="2.2"/></svg>`;
+  document.getElementById('bootMeta').innerHTML = `<span><strong>Observed ${statMode}:</strong> ${obsStat.toFixed(2)}</span><span style="color:#34d399">Bootstrap 95% CI: [${ciLo.toFixed(2)}, ${ciHi.toFixed(2)}]</span>${statMode === 'mean' ? `<span style="color:#f472b6">Z-Formula CI: [${paramLo.toFixed(2)}, ${paramHi.toFixed(2)}]</span>` : ''}`;
+
+  // B. Permutation Test
+  const lift = Number(document.getElementById('permLift').value), gSd = Number(document.getElementById('permSd').value), Bp = Number(document.getElementById('permB').value);
+  document.getElementById('permLiftVal').textContent = `+${lift.toFixed(1)}`;
+  document.getElementById('permSdVal').textContent = gSd.toFixed(1);
+  document.getElementById('permBVal').textContent = Bp.toLocaleString();
+
+  const nA = 20, nB = 20, pooled = [];
+  for (let i = 0; i < nA; i++) pooled.push(50 + gSd * randNorm(rng));
+  for (let i = 0; i < nB; i++) pooled.push(50 + lift + gSd * randNorm(rng));
+  const meanOf = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+  const obsDiff = meanOf(pooled.slice(nA)) - meanOf(pooled.slice(0, nA));
+  const totalSum = pooled.reduce((a, b) => a + b, 0);
+
+  const nullDiffs = [];
+  let extCnt = 0;
+  for (let b = 0; b < Bp; b++) {
+    const arr = [...pooled];
+    for (let k = 0; k < nB; k++) { const j = k + Math.floor(rng() * (arr.length - k)); const tmp = arr[k]; arr[k] = arr[j]; arr[j] = tmp; }
+    const sumB = arr.slice(0, nB).reduce((s, v) => s + v, 0);
+    const d = (sumB / nB) - ((totalSum - sumB) / nA);
+    nullDiffs.push(d);
+    if (Math.abs(d) >= Math.abs(obsDiff)) extCnt++;
+  }
+  const pPerm = (extCnt + 1) / (Bp + 1), sig = pPerm < 0.05;
+  nullDiffs.sort((a, b) => a - b);
+  const pMin = Math.min(nullDiffs[0], -Math.abs(obsDiff) - 0.5), pMax = Math.max(nullDiffs[Bp - 1], Math.abs(obsDiff) + 0.5);
+  const pBins = 22, pBinW = (pMax - pMin) / pBins || 1, pCnts = Array(pBins).fill(0);
+  nullDiffs.forEach((v) => pCnts[Math.min(pBins - 1, Math.max(0, Math.floor((v - pMin) / pBinW)))]++);
+  const pMaxC = Math.max(...pCnts, 1);
+  const px = (v) => pL + ((v - pMin) / (pMax - pMin || 1)) * (w - pL - pR), py = (c) => h - pB - (c / pMaxC) * (h - pT - pB);
+  const pBars = pCnts.map((c, i) => {
+    const midV = pMin + (i + 0.5) * pBinW, extr = Math.abs(midV) >= Math.abs(obsDiff);
+    const rx = px(pMin + i * pBinW), rw = Math.max(2, px(pMin + (i + 1) * pBinW) - rx - 1), ry = py(c);
+    return `<rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${rw.toFixed(1)}" height="${(h - pB - ry).toFixed(1)}" fill="${extr ? 'rgba(244,114,182,0.85)' : 'rgba(56,189,248,0.5)'}" rx="2"/>`;
+  }).join('');
+  const pAxes = buildAxes(w, h, pL, pR, pT, pB, linTicks(pMin, pMax, 5, 1), linTicks(0, pMaxC, 4, 0), 'Null Shuffled Diff (Δ*)', 'Freq');
+  document.getElementById('permChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${pAxes}${pBars}<line x1="${px(obsDiff)}" y1="${pT}" x2="${px(obsDiff)}" y2="${h - pB}" stroke="#f472b6" stroke-width="2.4"/><line x1="${px(-obsDiff)}" y1="${pT}" x2="${px(-obsDiff)}" y2="${h - pB}" stroke="#f472b6" stroke-dasharray="3 3" stroke-width="1.4"/></svg>`;
+  document.getElementById('permMeta').innerHTML = `<span><strong>Sample Δ_obs:</strong> ${obsDiff >= 0 ? '+' : ''}${obsDiff.toFixed(2)}</span><span><strong>Exact Perm p:</strong> ${pPerm.toFixed(4)}</span><span class="badge ${sig ? 'ok' : 'no'}">${sig ? 'Significant (p < 0.05)' : 'Null Shuffles Match Δ_obs'}</span>`;
+}
+['bootStat', 'bootDist', 'bootB', 'permLift', 'permSd', 'permB'].forEach((id) => document.getElementById(id).addEventListener('input', updateResampling));
+document.getElementById('btnResampRerun').addEventListener('click', () => { resampSeed += 31; updateResampling(); });
+
 updateProbLab();
 updateBayesBeta();
 updateSampling();
@@ -937,5 +1026,6 @@ updateAnova();
 updateChi();
 updateCorr();
 updateLineDiagnostics();
+updateResampling();
 updateMarkov();
 updateRandomWalk();

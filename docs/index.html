@@ -41,7 +41,8 @@
         <a href="#ch4">IV. Type I/II &amp; p-Value</a>
         <a href="#multiTestBox">IVb. Multiple Testing &amp; FDR</a>
         <a href="#ch5">V. CI, ANOVA, Chi² &amp; Corr</a>
-        <a href="#lineTestBox">Vb. OLS LINE 4 Tests</a>
+        <a href="#resampBox">Vb. Bootstrap &amp; Permutation</a>
+        <a href="#lineTestBox">Vc. OLS LINE 4 Tests</a>
         <a href="#ch5b">VI. Markov &amp; Brownian</a>
         <a href="#ch6">Markdown + SciPy Guides</a>
       </div>
@@ -74,6 +75,7 @@
             <a class="track-chip" href="#ch4">Hypothesis Tests · Power</a>
             <a class="track-chip" href="#multiTestBox">Multiple Testing · FDR</a>
             <a class="track-chip" href="#ch5">CIs · Chi² · ANOVA</a>
+            <a class="track-chip" href="#resampBox">Bootstrap · Permutation</a>
             <a class="track-chip" href="#lineTestBox">OLS LINE 4-Tests</a>
             <a class="track-chip" href="#ch5b">Markov · Brownian</a>
           </div>
@@ -558,6 +560,50 @@
             <h3 style="font-size:0.9rem;">E · Scale–Location √|Std Resid| vs ŷ (Breusch–Pagan)</h3>
             <p class="muted" style="margin:0 0 6px;"><strong>Tests:</strong> Even noise width everywhere (H₀: Homoscedastic). <strong>How:</strong> Regresses squared errors e² on ŷ — a widening fan pushes LM ≥ 3.84.</p>
             <div id="lineChartE" class="chart-wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="resampBox" class="sub-box" style="margin-top:16px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <h3>6. Non-Parametric Resampling: Bootstrap 95% CI &amp; Permutation Test</h3>
+          <button id="btnResampRerun" type="button" class="btn-outline">↻ New Sample Data</button>
+        </div>
+        <p class="muted" style="margin:0 0 10px;">Compute Confidence Intervals and <code>p</code>-values directly from your data without Normal assumptions: <strong>Bootstrap</strong> resamples <em>with replacement</em> for any metric (<code>Mean</code> or <code>Median</code>); <strong>Permutation</strong> shuffles A/B labels to simulate the exact Null world.</p>
+        <div class="two-col">
+          <div class="sub-box">
+            <h3 style="font-size:0.92rem;">A · Bootstrap 95% CI (Sample WITH Replacement)</h3>
+            <div class="controls-grid" style="margin-bottom:8px;">
+              <label class="ctrl-box">
+                <span class="ctrl-top"><span>Target Statistic</span></span>
+                <select id="bootStat">
+                  <option value="median" selected>Sample Median (Skew-Proof!)</option>
+                  <option value="mean">Sample Mean (vs Symmetric Z-CI)</option>
+                </select>
+              </label>
+              <label class="ctrl-box">
+                <span class="ctrl-top"><span>Sample Distribution</span></span>
+                <select id="bootDist">
+                  <option value="skew" selected>Right-Skewed Orders (Exp)</option>
+                  <option value="outlier">Whale Outlier Included</option>
+                  <option value="normal">Symmetric Normal</option>
+                </select>
+              </label>
+              <label class="ctrl-box"><span class="ctrl-top"><span>Bootstrap Draws (B)</span><strong id="bootBVal">1,000</strong></span><input id="bootB" type="range" min="200" max="2000" step="100" value="1000"></label>
+            </div>
+            <div id="bootChart" class="chart-wrap"></div>
+            <div id="bootMeta" class="meta-bar"></div>
+          </div>
+
+          <div class="sub-box">
+            <h3 style="font-size:0.92rem;">B · Permutation Test p-Value (Shuffle Labels)</h3>
+            <div class="controls-grid" style="margin-bottom:8px;">
+              <label class="ctrl-box"><span class="ctrl-top"><span>Observed Lift (Δ_obs)</span><strong id="permLiftVal">+5.5</strong></span><input id="permLift" type="range" min="0" max="12" step="0.5" value="5.5"></label>
+              <label class="ctrl-box"><span class="ctrl-top"><span>Group Noise SD (σ)</span><strong id="permSdVal">8.0</strong></span><input id="permSd" type="range" min="3" max="15" step="0.5" value="8"></label>
+              <label class="ctrl-box"><span class="ctrl-top"><span>Permutations (B)</span><strong id="permBVal">1,000</strong></span><input id="permB" type="range" min="200" max="2000" step="100" value="1000"></label>
+            </div>
+            <div id="permChart" class="chart-wrap"></div>
+            <div id="permMeta" class="meta-bar"></div>
           </div>
         </div>
       </div>
