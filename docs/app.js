@@ -1005,7 +1005,11 @@ function updateResampling() {
   document.getElementById('permChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${pAxes}${pBars}<line x1="${px(obsDiff)}" y1="${pT}" x2="${px(obsDiff)}" y2="${h - pB}" stroke="#f472b6" stroke-width="2.4"/><line x1="${px(-obsDiff)}" y1="${pT}" x2="${px(-obsDiff)}" y2="${h - pB}" stroke="#f472b6" stroke-dasharray="3 3" stroke-width="1.4"/></svg>`;
   document.getElementById('permMeta').innerHTML = `<span><strong>Sample Δ_obs:</strong> ${obsDiff >= 0 ? '+' : ''}${obsDiff.toFixed(2)}</span><span><strong>Exact Perm p:</strong> ${pPerm.toFixed(4)}</span><span class="badge ${sig ? 'ok' : 'no'}">${sig ? 'Significant (p < 0.05)' : 'Null Shuffles Match Δ_obs'}</span>`;
 }
-['bootStat', 'bootDist', 'bootB', 'permLift', 'permSd', 'permB'].forEach((id) => document.getElementById(id).addEventListener('input', updateResampling));
+['bootStat', 'bootDist', 'bootB', 'permLift', 'permSd', 'permB'].forEach((id) => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', updateResampling);
+  el.addEventListener('change', updateResampling);
+});
 document.getElementById('btnResampRerun').addEventListener('click', () => { resampSeed += 31; updateResampling(); });
 
 updateProbLab();
