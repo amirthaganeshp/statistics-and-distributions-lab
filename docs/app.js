@@ -919,9 +919,9 @@ document.getElementById('btnLineRerun').addEventListener('click', () => { lineSe
 ['rwMu', 'rwSig', 'rwPaths'].forEach((id) => document.getElementById(id).addEventListener('input', updateRandomWalk));
 document.getElementById('btnRwRerun').addEventListener('click', () => { rwSeed += 23; updateRandomWalk(); });
 
-// --- Chapter V: Non-Parametric Bootstrap CI & Permutation Test ---
+// --- Chapter V: Non-Parametric Bootstrap CI & Permutation Test (Isolated PRNGs) ---
 let resampSeed = 401;
-function updateResampling() {
+function updateBootstrap() {
   const statMode = document.getElementById('bootStat').value;
   const distMode = document.getElementById('bootDist').value;
   const B = Number(document.getElementById('bootB').value);
@@ -965,13 +965,16 @@ function updateResampling() {
   const normLines = statMode === 'mean' ? `<line x1="${sx(paramLo)}" y1="${pT}" x2="${sx(paramLo)}" y2="${h - pB}" stroke="#f472b6" stroke-dasharray="3 3" stroke-width="1.6"/><line x1="${sx(paramHi)}" y1="${pT}" x2="${sx(paramHi)}" y2="${h - pB}" stroke="#f472b6" stroke-dasharray="3 3" stroke-width="1.6"/>` : '';
   document.getElementById('bootChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${axes}${bars}${normLines}<line x1="${sx(ciLo)}" y1="${pT}" x2="${sx(ciLo)}" y2="${h - pB}" stroke="#34d399" stroke-width="2"/><line x1="${sx(ciHi)}" y1="${pT}" x2="${sx(ciHi)}" y2="${h - pB}" stroke="#34d399" stroke-width="2"/><line x1="${sx(obsStat)}" y1="${pT}" x2="${sx(obsStat)}" y2="${h - pB}" stroke="#fbbf24" stroke-width="2.2"/></svg>`;
   document.getElementById('bootMeta').innerHTML = `<span><strong>Observed ${statMode}:</strong> ${obsStat.toFixed(2)}</span><span style="color:#34d399">Bootstrap 95% CI: [${ciLo.toFixed(2)}, ${ciHi.toFixed(2)}]</span>${statMode === 'mean' ? `<span style="color:#f472b6">Z-Formula CI: [${paramLo.toFixed(2)}, ${paramHi.toFixed(2)}]</span>` : ''}`;
+}
 
-  // B. Permutation Test
+function updatePermutation() {
   const lift = Number(document.getElementById('permLift').value), gSd = Number(document.getElementById('permSd').value), Bp = Number(document.getElementById('permB').value);
   document.getElementById('permLiftVal').textContent = `+${lift.toFixed(1)}`;
   document.getElementById('permSdVal').textContent = gSd.toFixed(1);
   document.getElementById('permBVal').textContent = Bp.toLocaleString();
 
+  const w = 440, h = 185, pL = 48, pR = 14, pT = 16, pB = 38;
+  const rng = mulberry32(resampSeed + 997);
   const nA = 20, nB = 20, pooled = [];
   for (let i = 0; i < nA; i++) pooled.push(50 + gSd * randNorm(rng));
   for (let i = 0; i < nB; i++) pooled.push(50 + lift + gSd * randNorm(rng));
@@ -1005,10 +1008,16 @@ function updateResampling() {
   document.getElementById('permChart').innerHTML = `<svg viewBox="0 0 ${w} ${h}">${pAxes}${pBars}<line x1="${px(obsDiff)}" y1="${pT}" x2="${px(obsDiff)}" y2="${h - pB}" stroke="#f472b6" stroke-width="2.4"/><line x1="${px(-obsDiff)}" y1="${pT}" x2="${px(-obsDiff)}" y2="${h - pB}" stroke="#f472b6" stroke-dasharray="3 3" stroke-width="1.4"/></svg>`;
   document.getElementById('permMeta').innerHTML = `<span><strong>Sample Δ_obs:</strong> ${obsDiff >= 0 ? '+' : ''}${obsDiff.toFixed(2)}</span><span><strong>Exact Perm p:</strong> ${pPerm.toFixed(4)}</span><span class="badge ${sig ? 'ok' : 'no'}">${sig ? 'Significant (p < 0.05)' : 'Null Shuffles Match Δ_obs'}</span>`;
 }
-['bootStat', 'bootDist', 'bootB', 'permLift', 'permSd', 'permB'].forEach((id) => {
+function updateResampling() { updateBootstrap(); updatePermutation(); }
+['bootStat', 'bootDist', 'bootB'].forEach((id) => {
   const el = document.getElementById(id);
-  el.addEventListener('input', updateResampling);
-  el.addEventListener('change', updateResampling);
+  el.addEventListener('input', updateBootstrap);
+  el.addEventListener('change', updateBootstrap);
+});
+['permLift', 'permSd', 'permB'].forEach((id) => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', updatePermutation);
+  el.addEventListener('change', updatePermutation);
 });
 document.getElementById('btnResampRerun').addEventListener('click', () => { resampSeed += 31; updateResampling(); });
 
